@@ -1,5 +1,6 @@
 """1Lます型の分数ブロック（縦＝かさ、横＝長さ）。
 
+改訂14：「1」のブロック（枠いっぱい、正面に「1」）を追加。
 改訂13：内寸の長さを 9cm→10cm に（1m の 1/10 の縮尺）。枠の外側 6×10×1.5cm。
 改訂12：数字の高さの上限を 9mm（1/6 と同じ）に。
 改訂11：底の凸の高さを凹と同じ 2.2mm に戻す（1.6 では 0.6mm 下にはみ出す）。
@@ -132,7 +133,10 @@ def block_marks(n):
     w, h = IW - 2 * SIDE, (IH - STACK) / n
     m = 1.5                                    # 上下の余白（改訂10：v8 の線を外した）
     dh = min(TXT_MAX, (h - 2 * m) / 2.7)
-    if dh < 6.0:   # 低いブロック（1/8・1/12）は縦に積むと字が小さくなるので、横に「1/12」と書く
+    if n == 1:     # 「1」のブロック（枠いっぱい）。分数ではなく「1」とだけ書く
+        dh = TXT_MAX
+        fp = text_poly('1', dh)
+    elif dh < 6.0:   # 低いブロック（1/8・1/12）は縦に積むと字が小さくなるので、横に「1/12」と書く
         dh = min(TXT_MAX, h - 2 * m)
         fp = text_poly('1/%d' % n, dh)
     else:
@@ -229,7 +233,7 @@ if __name__ == '__main__':
     P = to_tm(pin()); assert P.is_watertight
     P.export(f'{out}/masu_pin.stl')
     trimesh.util.concatenate([to_tm(pin().translate((i * (PEG_W + 4), 0, 0))) for i in range(4)]).export(f'{out}/masu_pin_x4.stl')
-    for n in (2, 3, 4, 6, 8, 12):
+    for n in (1, 2, 3, 4, 6, 8, 12):
         b, h, dh = block(n)
         ins = block_inlay(n)
         t = to_tm(b); assert t.is_watertight, n
