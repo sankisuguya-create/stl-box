@@ -2,7 +2,8 @@
 
 枠は「ます」として立てる向き（ブロックを入れたまましまえる：底の凸で下に抜けず、レールで倒れない）。
 - 溝：幅 15.6mm（枠の厚さ15＋片側0.3）。仕切りの凸は長い壁から内へ4mm、厚さ4mm（枠どうしの間が4mm）
-- 内側：長さ 94 × 幅 61mm（枠の幅60＋片側0.5）。壁の高さ 60mm（枠の上40mmが出る。左右の端からつまむ）
+- 内側：長さ 94 × 幅 61mm（枠の幅60＋片側0.5）。壁の高さ 80mm（枠の上20mmが出る。左右の端からつまむ、または底の穴から押し上げる）
+- 仕切りの凸の、内側へ向いた2つの角は半径1.5mmの丸み
 - 底の押し上げ穴：枠の左右の壁の真下に1つずつ（真ん中を押すとブロックだけが上がるので、壁の下）
 - 仕切りの上端は斜めに面取り（枠を差し込む時の案内）
 印刷：底を下にしてそのまま。サポート不要。
@@ -23,11 +24,12 @@ FH = G.IH               # 枠の高さ 100
 SLOT = FT + 2 * 0.3
 RIB_T, RIB_D = 4.0, 4.0
 CLR_W = 0.5
-WALL, FLOOR, H = 2.4, 2.0, 60.0
+WALL, FLOOR, H = 2.4, 2.0, 80.0   # 壁の高さ 80mm（枠の上20mmが出る）
 IL = N * SLOT + (N - 1) * RIB_T
 IWD = FW + 2 * CLR_W
 HOLE_W, HOLE_L = 11.0, 8.0     # 押し上げ穴（溝の長さ方向 11 × 幅方向 8、角丸）
 CH = 2.0                        # 仕切りの上端の面取り
+RIB_R = 1.5                     # 仕切りの凸の、内側へ向いた2つの角の丸み（枠との当たりと摩擦をやわらげる）
 
 
 def slab(P, z0, z1): return G.slab(P, z0, z1)
@@ -40,9 +42,15 @@ def case():
     for i in range(N - 1):
         x0 = WALL + (i + 1) * SLOT + i * RIB_T
         for y0 in (WALL - 0.01, WALL + IWD - RIB_D):
-            rib = slab(box(x0, y0, x0 + RIB_T, y0 + RIB_D + 0.01), FLOOR - 0.01, H - CH)
+            # 断面：内側へ向いた2つの角を半径 RIB_R で丸める（壁側は壁の中へ2mm埋めて、丸めが表に出ないようにする）
+            if y0 < WALL:
+                prof = box(x0, y0 - 2, x0 + RIB_T, y0 + RIB_D + 0.01)
+            else:
+                prof = box(x0, y0, x0 + RIB_T, y0 + RIB_D + 2)
+            prof = prof.buffer(-RIB_R, join_style=1).buffer(RIB_R, join_style=1, resolution=16)
+            rib = slab(prof, FLOOR - 0.5, H - CH)
             # 上端は内側へ向けて斜め（枠を差し込む時に滑り込む）
-            top = mf.Manifold.hull(slab(box(x0, y0, x0 + RIB_T, y0 + RIB_D + 0.01), H - CH - 0.01, H - CH) +
+            top = mf.Manifold.hull(slab(prof, H - CH - 0.5, H - CH - 0.49) +
                                    (slab(box(x0, WALL - 0.01, x0 + RIB_T, WALL + 0.4), H - 0.01, H) if y0 < WALL else
                                     slab(box(x0, WALL + IWD - 0.4, x0 + RIB_T, WALL + IWD + 0.01), H - 0.01, H)))
             c = c + rib + top
