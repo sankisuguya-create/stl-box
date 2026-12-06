@@ -1,5 +1,6 @@
 """1Lます型の分数ブロック（縦＝かさ、横＝長さ）。
 
+改訂15：ピンによる枠の連結をやめる（穴とピンを削除）。枠は並べて置くだけ。
 改訂14：「1」のブロック（枠いっぱい、正面に「1」）を追加。
 改訂13：内寸の長さを 9cm→10cm に（1m の 1/10 の縮尺）。枠の外側 6×10×1.5cm。
 改訂12：数字の高さの上限を 9mm（1/6 と同じ）に。
@@ -58,7 +59,6 @@ SIDE = 0.2                  # ブロックの左右のすき（片側）
 STACK = 0.3                 # n枚積んだ時に上に余る量
 CH_B, CH_T = 0.5, 0.5   # 前後対称にするため上下とも0.5（下は1層目のつぶれも打ち消す）
 TXT_D = 0.6
-PEG_W, PEG_L, PEG_T, PEG_FIT = 4.0, 6.0, 6.0, 0.2   # 連結の凸（幅・長さ・厚さ）と、凹のすき
 FONT = FontProperties(fname='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')
 
 
@@ -192,13 +192,7 @@ def frame(k):
     # 左右の壁のレール（上から下まで）。ブロックは上から差し込んで滑らせる
     for left in (True, False):
         f = f + along_y(rail_profile(left), 0, OH)
-    # 連結：上端にも下端にも凸を出さず、左右の壁に穴だけをあける（両端が平らで「1」の区切りがはっきりする）。
-    # 別に刷った角ピン（pin()）を2本差してつなぐ
-    zl, zh = (DEPTH - PEG_T) / 2 - PEG_FIT, (DEPTH + PEG_T) / 2 + PEG_FIT
-    for cx in (WALL / 2, OW - WALL / 2):
-        x0, x1 = cx - PEG_W / 2 - PEG_FIT, cx + PEG_W / 2 + PEG_FIT
-        f = f - slab(box(x0, -1, x1, PEG_L + PEG_FIT + 0.5), zl, zh)
-        f = f - slab(box(x0, OH - PEG_L - PEG_FIT - 0.5, x1, OH + 1), zl, zh)
+    # 連結の穴は無し（改訂15でピンによる連結をやめた。枠は並べて置くだけ）
     # 目もり線（上端＝1）と文字。左の壁は立てて読む、右の壁は寝かせて（上を右に）読む
     tick = unary_union([box(0.8, OH - 0.6, WALL - 0.8, OH + 0.0)])
     tickL = box(1.0, FLOOR + IH - 0.5, WALL, FLOOR + IH + 0.5)
@@ -210,11 +204,6 @@ def frame(k):
     tR = affinity.translate(tR, OW - WALL / 2, FLOOR + IH - 12)
     marks = unary_union([tickL, tickR, tL, tR])
     return f - slab(marks, DEPTH - TXT_D, DEPTH + 1)
-
-
-def pin():
-    """連結の角ピン（幅5×厚さ6×長さ12）。平らな面を下にして刷る"""
-    return chamfered_box(PEG_W, PEG_L * 2, PEG_T)
 
 
 def to_tm(m):
@@ -230,9 +219,6 @@ if __name__ == '__main__':
         t = to_tm(frame(k)); assert t.is_watertight
         t.export(f'{out}/masu_frame_{k}.stl')
         print('frame', k, (t.bounds[1] - t.bounds[0]).round(1), round(t.volume / 1000, 1), 'cm3')
-    P = to_tm(pin()); assert P.is_watertight
-    P.export(f'{out}/masu_pin.stl')
-    trimesh.util.concatenate([to_tm(pin().translate((i * (PEG_W + 4), 0, 0))) for i in range(4)]).export(f'{out}/masu_pin_x4.stl')
     for n in (1, 2, 3, 4, 6, 8, 12):
         b, h, dh = block(n)
         ins = block_inlay(n)
