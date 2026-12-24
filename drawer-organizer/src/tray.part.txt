@@ -1,0 +1,56 @@
+partdown 2
+part "Tray shell" {
+  material "PLA"
+  color "#a9c8e8"
+  made by print(walls: 3, infill: 15)
+  or made by print, material "PETG"
+
+  param w: length = 205 in 120..250 "Outer width (left-right)"
+  param d: length = 160 in 100..250 "Outer depth (front-back)"
+  param h: length = 36 in 20..60 "Outer height"
+  param wall: length = 2 in 1.2..3 "Wall thickness"
+  param floor_t: length = 1.6 in 1.2..3 "Floor thickness"
+  param nest: length = 3 in 2..5 "How far a tray sits into the one below"
+  param fit_gap: length = 0.3 in 0.1..0.6 "Side gap when stacked"
+  param rim_c: length = 0.8 in 0.6..1.4 "Bevel inside the rim"
+  param r: length = 6 in 3..12 "Corner radius"
+  param notch_d: length = 22 in 16..30 "Finger notch width"
+
+  // why: the bottom band is narrower by the wall plus a 0.3 mm gap, so it drops into the tray below and the stack can't slide.
+  let foot_in = wall + fit_gap
+  sketch foot_plan on xy { outline = rect(w - 2 * foot_in, d - 2 * foot_in, corner: r - foot_in) }
+  foot = extrude(foot_plan, nest)
+
+  // why: a flat 2.3 mm ledge would droop when printed without supports. A 45 degree flare and a bevelled edge leave about 1 mm of flat ledge, which rests on the flat of the rim below.
+  // The flare stays 0.35 mm clear of the bevel inside that rim. That is more than the foot can shift, so the trays rest flat and don't wedge.
+  let flare = rim_c - 0.05
+  sketch flare_low on xy(nest - flare) { outline = rect(w - 2 * foot_in, d - 2 * foot_in, corner: r - foot_in) }
+  sketch flare_high on xy(nest) { outline = rect(w - 2 * foot_in + 2 * flare, d - 2 * foot_in + 2 * flare, corner: r - foot_in + flare) }
+  foot_flare = loft([flare_low, flare_high])
+
+  // Main body sits on the nesting band.
+  sketch body_plan on xy(nest) { outline = rect(w, d, corner: r) }
+  body = extrude(body_plan, h - nest)
+
+  // Open top: the full-width pocket, stopping on a 1.2 mm ledge that ties the walls to the band.
+  sketch pocket_plan on body.top { inside = rect(w - 2 * wall, d - 2 * wall, corner: r - wall) }
+  pocket = cut(pocket_plan, depth: h - nest - 1.2)
+
+  rim_bevel = chamfer(edges(body.top, pocket.walls), rim_c)
+  outer_bevel = chamfer(edges(body.start, body.sides), 0.5)
+
+  // Inside the band the pocket continues narrower, down to the floor.
+  sketch low_pocket_plan on xy(nest + 1.2) { inside = rect(w - 2 * foot_in - 2 * wall, d - 2 * foot_in - 2 * wall, corner: r - foot_in - wall) }
+  low_pocket = cut(low_pocket_plan, depth: nest + 1.2 - floor_t)
+
+  // Two shallow belt grooves down the front and back walls.
+  sketch belt_front on body.front { bands = rect(20, h - nest, center: [-60, (h + nest) / 2]) + rect(20, h - nest, center: [60, (h + nest) / 2]) }
+  belt_f = cut(belt_front, depth: 0.6)
+  sketch belt_back on body.back { bands = rect(20, h - nest, center: [-60, (h + nest) / 2]) + rect(20, h - nest, center: [60, (h + nest) / 2]) }
+  belt_b = cut(belt_back, depth: 0.6)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.start, at: [0, 0])
+  // The rim is 0.6 mm wide at its very top where the belt grooves cross it. Everything else is 1 mm or more.
+  check min_wall >= 0.55
+}

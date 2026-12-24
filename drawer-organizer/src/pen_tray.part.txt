@@ -1,0 +1,66 @@
+partdown 2
+part "Pen tray" {
+  material "PLA"
+  color "#a9c8e8"
+  made by print(walls: 3, infill: 15)
+  or made by print, material "PETG"
+
+  param pitch: length = 15.5 in 14.5..16 "Pen spacing"
+  param tilt: angle = 4.3 in 3..5 "Pen tilt"
+  param pen_d: length = 15 in 12..15 "Thickest pen"
+  param rest_x: length = 32 in 24..40 "Rest distance from middle"
+  param low_z: length = 2.2 in 2..5 "Pen height at the low end"
+
+  shell = import("tray.part")
+  use tray = part("tray.part")
+
+  // why: alternating tilts, and rails that all take thick ballpoints. Neighbouring pens cross like a flat X from the side, so one end is always up to pinch.
+  // The 9 pens lie at y = -4..4 times the spacing. Five rise toward +X and four toward -X, so no raised pen faces the left finger notch.
+  // Each pen's lower end stops at the tray wall, and it lies in one low and one high V.
+  let v_low = low_z + (98 - rest_x) * tan(tilt) - 0.207 * pen_d
+  let v_high = low_z + (98 + rest_x) * tan(tilt) - 0.207 * pen_d
+  let to_right = row(from: [-4 * pitch, 0], to: [4 * pitch, 0], count: 5)
+  let to_left = row(from: [-3 * pitch, 0], to: [3 * pitch, 0], count: 4)
+
+  // The tops are flat and no higher than the seats need, so no sharp point meets a hand.
+  // Left rest: high under the four, low under the five.
+  sketch left_rest_plan on yz(-rest_x - 1.2) {
+    high = polygon([[-9.6, 1.5], [9.6, 1.5], [9.6, v_low + 5], [6.6, v_high + 5], [5, v_high + 5], [0, v_high], [-5, v_high + 5], [-6.6, v_high + 5], [-9.6, v_low + 5]])
+    low = polygon([[-6.2, 1.5], [6.2, 1.5], [6.2, v_low + 5], [5, v_low + 5], [0, v_low], [-5, v_low + 5], [-6.2, v_low + 5]])
+    ends = rect(10.5, 6.6, center: [-73.25, 6.9])
+    foot = rect(151.8, 2.4, center: [0, 2.7])
+    outline = repeat(high, at: to_left) + repeat(low, at: to_right) + ends + mirror(ends, across: y) + foot
+  }
+  left_rest = extrude(left_rest_plan, 2.4)
+
+  // Right rest: the other way round.
+  sketch right_rest_plan on yz(rest_x - 1.2) {
+    high = polygon([[-9.6, 1.5], [9.6, 1.5], [9.6, v_low + 5], [6.6, v_high + 5], [5, v_high + 5], [0, v_high], [-5, v_high + 5], [-6.6, v_high + 5], [-9.6, v_low + 5]])
+    low = polygon([[-6.2, 1.5], [6.2, 1.5], [6.2, v_low + 5], [5, v_low + 5], [0, v_low], [-5, v_low + 5], [-6.2, v_low + 5]])
+    ends = rect(10.5, 6.6, center: [-73.25, 6.9])
+    foot = rect(151.8, 2.4, center: [0, 2.7])
+    outline = repeat(high, at: to_right) + repeat(low, at: to_left) + ends + mirror(ends, across: y) + foot
+  }
+  right_rest = extrude(right_rest_plan, 2.4)
+
+  // why: A notch in this tray's inner wall lets a thumb past it, to pinch the NEIGHBOUR's intact wall there.
+  // Each inner wall has one notch, offset from the neighbour's, so each tray is freed at two spots.
+  sketch left_notch_plan on yz(-(tray.w / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [32.5, tray.h]) }
+  left_notch = cut(left_notch_plan, depth: 5, both: true)
+  sketch back_notch_plan on xz(-(tray.d / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [-51, tray.h]) }
+  back_notch = cut(back_notch_plan, depth: 5, both: true)
+
+  // Where the example pens lie: the bottom line of each pair of Vs, from its lower end.
+  frame pen_0 = place(origin: [-97.5, -4 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [-sin(tilt), 0, cos(tilt)], x: [cos(tilt), 0, sin(tilt)])
+  frame pen_1 = place(origin: [97.5, -3 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [sin(tilt), 0, cos(tilt)], x: [-cos(tilt), 0, sin(tilt)])
+  frame pen_2 = place(origin: [-97.5, -2 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [-sin(tilt), 0, cos(tilt)], x: [cos(tilt), 0, sin(tilt)])
+  frame pen_3 = place(origin: [97.5, -1 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [sin(tilt), 0, cos(tilt)], x: [-cos(tilt), 0, sin(tilt)])
+  frame pen_4 = place(origin: [-97.5, 0 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [-sin(tilt), 0, cos(tilt)], x: [cos(tilt), 0, sin(tilt)])
+  frame pen_5 = place(origin: [97.5, 1 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [sin(tilt), 0, cos(tilt)], x: [-cos(tilt), 0, sin(tilt)])
+  frame pen_6 = place(origin: [-97.5, 2 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [-sin(tilt), 0, cos(tilt)], x: [cos(tilt), 0, sin(tilt)])
+  frame pen_7 = place(origin: [97.5, 3 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [sin(tilt), 0, cos(tilt)], x: [-cos(tilt), 0, sin(tilt)])
+  frame pen_8 = place(origin: [-97.5, 4 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [-sin(tilt), 0, cos(tilt)], x: [cos(tilt), 0, sin(tilt)])
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(shell.bottom, at: [0, 0])
+}

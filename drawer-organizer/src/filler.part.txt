@@ -1,0 +1,30 @@
+partdown 2
+part "Gap filler" {
+  material "PETG"
+  color "#e8892b"
+  made by print(walls: 2, infill: 100)
+  or made by print, material "TPU"
+  or made by print, material "PLA", warning "PLA creeps under constant squeeze and may lose its spring"
+
+  param len: length = 150 in 60..250 "Length"
+  param width: length = 4 in 2..10 "Width across the zigzag"
+  param tall: length = 28 in 10..45 "Height"
+  param waves: count = 12 in 4..30 "Number of waves"
+  param strip: length = 0.9 in 0.6..1.6 "Strip thickness"
+
+  // why: a thin zigzag strip flexes, so one part fills gaps a little narrower than its free width and presses the trays tight.
+  let amp = width / 2 - strip / 2
+  let zig = plot(t, from: 0, to: 1, count: waves * 2 + 1, at: [amp * (1 - 4 * abs(t * waves - floor(t * waves) - 0.5)), -len / 2 + len * t])
+  sketch plan on xy { band = stroke(zig, width: strip) }
+  band = extrude(plan, tall)
+
+  // why: a pull tab rises above the 36 mm tray rims, so the filler can be pulled straight up.
+  // The tab stays well under the 57 mm limit of the closed drawer. Behind the 57 mm tray it is out of reach until that tray is lifted out.
+  param tab_top: length = 46 in 30..60 "Pull tab height"
+  param tab_w: length = 24 in 14..40 "Pull tab width"
+  sketch tab_plan on yz { tab = rect(tab_w, tab_top, center: [0, tab_top / 2], corner: 4) - circle(d: 9, center: [0, tab_top - 7.5]) }
+  tab = extrude(tab_plan, 1.6, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(band.start, at: [0, 0])
+}

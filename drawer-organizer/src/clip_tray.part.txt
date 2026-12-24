@@ -1,0 +1,69 @@
+partdown 2
+part "Small supplies tray" {
+  material "PLA"
+  color "#a9c8e8"
+  made by print(walls: 3, infill: 15)
+  or made by print, material "PETG"
+
+  param fence_h: length = 13 in 9..14 "Fence height above the floor"
+  param rest_h: length = 5 in 3..6 "Height the cases rest at"
+  param odds_h: length = 13 in 8..20 "Odds bay wall height"
+
+  shell = import("tray.part")
+  use tray = part("tray.part")
+
+  // why: three Meiho J-SS cases, 103 x 73 x 23 mm: pins alone, clips, and double clips. They fill the tray, so there is no finger room beside them.
+  // Instead each case rests on two ribs: press the end beyond the inner rib and the other end tips up to grab.
+  sketch fence_plan on xy(1.5) {
+    middle = rect(107, 1.6, center: [-34, 0])
+    spine = rect(3.6, 157, center: [19.8, 0])
+    back_stop = rect(202, 3.7, center: [0, 76.65])
+    front_stop = rect(107, 3.7, center: [-34, -76.65])
+    right_stop = rect(5.4, 157, center: [98.3, 0])
+    left_stops = rect(1.6, 157, center: [-86.8, 0]) - rect(4, 44, center: [-86.8, 37.8]) - rect(4, 44, center: [-86.8, -37.8])
+    case_stops = rect(76, 1.6, center: [58.6, -29.8]) - rect(44, 4, center: [58.6, -29.8])
+    // why: the shell's outer corners are round, so the stops keep inside them.
+    corners = rect(203, 158, center: [0, 0], corner: 5)
+    outline = (middle + spine + back_stop + front_stop + right_stop + left_stops + case_stops) & corners
+  }
+  fences = extrude(fence_plan, fence_h + 0.1)
+
+  // Ribs under the cases: the outer one carries the end you grab, the inner one is the pivot.
+  sketch rib_plan on xy(1.5) {
+    outline = rect(2.4, 151, center: [-74, 0]) + rect(2.4, 151, center: [-14, 0]) + rect(76, 2.4, center: [58.6, -17]) + rect(76, 2.4, center: [58.6, 43])
+  }
+  ribs = extrude(rib_plan, rest_h + 0.1)
+
+  // why: one place for odds and ends. It gets the space left in front of the third case.
+  sketch odds_plan on xy(1.5) { outline = rect(77, 1.6, center: [58.6, -41.2]) }
+  odds_wall = extrude(odds_plan, odds_h + 0.1)
+  // A rounded scoop along the front lets a finger sweep small things up the wall.
+  sketch scoop_plan on yz(21) { outline = rect(12.4, 12.1, center: [-72.2, 7.55]) - circle(d: 24, center: [-66, 13.6]) }
+  scoop = extrude(scoop_plan, 75)
+
+  // why: walls that run into the shell must not stick out past the foot, or this tray won't sit in the one below. This trims them off and puts the flare back.
+  let flare = tray.rim_c - 0.05
+  let foot_w = tray.w - 2 * (tray.wall + tray.fit_gap)
+  let foot_d = tray.d - 2 * (tray.wall + tray.fit_gap)
+  let foot_r = tray.r - tray.wall - tray.fit_gap
+  sketch trim_plan on xy(tray.nest) { outline = rect(tray.w + 4, tray.d + 4) - rect(foot_w, foot_d, corner: foot_r) }
+  trim = cut(trim_plan, depth: tray.nest + 1)
+  sketch flare_low on xy(tray.nest - flare) { outline = rect(foot_w, foot_d, corner: foot_r) - rect(foot_w - 1, foot_d - 1, corner: foot_r - 0.5) }
+  sketch flare_high on xy(tray.nest) { outline = rect(foot_w + 2 * flare, foot_d + 2 * flare, corner: foot_r + flare) - rect(foot_w - 1, foot_d - 1, corner: foot_r - 0.5) }
+  flare_ring = loft([flare_low, flare_high])
+
+  // why: A notch in this tray's inner wall lets a thumb past it, to pinch the NEIGHBOUR's intact wall there.
+  // Each inner wall has one notch, offset from the neighbour's, so each tray is freed at two spots.
+  sketch left_notch_plan on yz(-(tray.w / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [36.5, tray.h]) }
+  left_notch = cut(left_notch_plan, depth: 5, both: true)
+  sketch front_notch_plan on xz((tray.d / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [82, tray.h]) }
+  front_notch = cut(front_notch_plan, depth: 5, both: true)
+
+  // Where the example cases lie.
+  let on_ribs = 1.6 + rest_h
+  frame case_a = place(origin: [-34, 37.8, on_ribs], z: [0, 0, 1], x: [1, 0, 0])
+  frame case_b = place(origin: [-34, -37.8, on_ribs], z: [0, 0, 1], x: [1, 0, 0])
+  frame case_c = place(origin: [58.6, 23, on_ribs], z: [0, 0, 1], x: [0, -1, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(shell.bottom, at: [0, 0])
+}

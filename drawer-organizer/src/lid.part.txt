@@ -1,0 +1,35 @@
+partdown 2
+part "Lid" {
+  material "PLA"
+  color "#a9c8e8"
+  made by print(walls: 3, infill: 15)
+  or made by print, material "PETG"
+
+  use tray = part("tray.part")
+  param top_t: length = 2.4 in 1.6..4 "Top thickness"
+
+  // why: the band underneath is the same as a tray's, so the lid closes the checking tray, alone or on top of the stack.
+  let foot_in = tray.wall + tray.fit_gap
+  sketch band_plan on xy {
+    outline = rect(tray.w - 2 * foot_in, tray.d - 2 * foot_in, corner: tray.r - foot_in) - rect(tray.w - 2 * foot_in - 2 * tray.wall, tray.d - 2 * foot_in - 2 * tray.wall, corner: tray.r - foot_in - tray.wall)
+  }
+  band = extrude(band_plan, tray.nest + 0.1)
+  sketch top_plan on xy(tray.nest) { outline = rect(tray.w, tray.d, corner: tray.r) }
+  top = extrude(top_plan, top_t)
+
+  // why: two half-round tabs drop into the checking tray's finger notches, so nothing should slip out there when the case is on its side.
+  // They reach back to the band, 3.6 mm thick or more, and stop 0.7 mm inside the outer face so the belts lie flat.
+  param tab_gap: length = 0.4 in 0.2..0.8 "Gap round each tab"
+  sketch tab_r_plan on yz(tray.w / 2 - foot_in - tray.wall) { tab = circle(d: tray.notch_d - 2 * tab_gap, center: [-15, tray.nest]) & rect(30, 15, center: [-15, tray.nest - 7.4]) }
+  tab_r = extrude(tab_r_plan, foot_in + tray.wall - 0.7)
+  sketch tab_b_plan on xz(-(tray.d / 2 - 0.7)) { tab = circle(d: tray.notch_d - 2 * tab_gap, center: [-45, tray.nest]) & rect(30, 15, center: [-45, tray.nest - 7.4]) }
+  tab_b = extrude(tab_b_plan, foot_in + tray.wall - 0.7)
+
+  // why: the printed face stays flat, with no grooves to bridge over the bed. Notches in the front and back edges, in line with the trays' grooves, keep the belts from sliding off.
+  sketch belt_plan on xy(tray.nest + top_t + 1) { bands = repeat(rect(20, 2.4, center: [0, 0]), at: [[-60, tray.d / 2], [60, tray.d / 2], [-60, -tray.d / 2], [60, -tray.d / 2]]) }
+  belts = cut(belt_plan, depth: tray.nest + top_t + 2)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Printed upside down, so the band underneath needs no support.
+  frame print_bed = place(top.end, at: [0, 0])
+}
