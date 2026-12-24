@@ -43,15 +43,15 @@ for lo, up, m, z0 in [(a, b, M[b], 0.0) for a in TRAYS for b in TRAYS if a != b]
     ok = area < 0.01
     bad += not ok
     print("OK " if ok else "NG ", f"{lo} の上に {up}: 重なり {area:.2f}mm2 / 横の隙間 {gap:.2f}mm")
-# 引き出しの中：天面を下にして底に置いたふた（STLの向きのまま、左右の位置は②と同じ）の段の上に、②が載る
+# 引き出しの中：天面を下にして底に置いたふた（STLの向きのまま、左右の位置は①と同じ）の段の上に、①が載る
 stored = trimesh.load(D / "lid.stl")
 area, gap = 0.0, 99.0
 for z in np.arange(LID_FOOT + 0.05, stored.bounds[1][2], 0.1):
-    a, b = cut(stored, z), cut(M["tray2_pens"], z - LID_FOOT)
+    a, b = cut(stored, z), cut(M["tray1_check"], z - LID_FOOT)
     if a is not None and b is not None:
         area, gap = max(area, a.intersection(b).area), min(gap, a.distance(b))
 ok = area < 0.01
 bad += not ok
-print("OK " if ok else "NG ", f"しまったふたの上に tray2_pens: 重なり {area:.2f}mm2 / 出っ張りの隙間 {gap:.2f}mm")
+print("OK " if ok else "NG ", f"しまったふたの上に tray1_check: 重なり {area:.2f}mm2 / 出っ張りの隙間 {gap:.2f}mm")
 print("すべて重なる" if not bad else f"{bad} 組がぶつかる")
 sys.exit(1 if bad else 0)
