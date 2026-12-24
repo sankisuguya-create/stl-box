@@ -14,6 +14,12 @@ part "Pen tray" {
   shell = import("tray.part")
   use tray = part("tray.part")
 
+  // The shell's edges that a finger can touch are rounded here, so the other trays stay as they are.
+  // The step above the floor, all the way round.
+  soft_step = fillet(edges(near: [98.2, 0, 4.2]), 2)
+  // Where the inner bevel of the rim meets the wall.
+  soft_bevel = fillet(edges(near: [100.5, 0, 35.2]), 1)
+
   // why: the hand reaches in from the front, so the pens lie front to back. Their tilts alternate, so each raised end has low neighbours and about 14 mm for a finger on either side.
   // The 9 pens lie at x = -4..4 times the spacing. Five rise toward the front and four toward the back.
   // Each pen's lower end stops at the tray wall, and it lies in one low and one high V. Pens up to 152 mm long fit.
@@ -22,34 +28,54 @@ part "Pen tray" {
   let to_front = row(from: [-4 * pitch, 0], to: [4 * pitch, 0], count: 5)
   let to_back = row(from: [-3 * pitch, 0], to: [3 * pitch, 0], count: 4)
 
-  // Each V is 13 mm wide and 6.5 mm deep, so a pen up to 15 mm thick stays in it when the drawer is jerked.
-  // The tops are flat and no higher than the seats need, so no sharp point meets a hand.
-  // Front rest: high under the five, low under the four.
-  sketch front_rest_plan on xz(rest_y - 1.2) {
-    high = polygon([[-8.1, 1.5], [8.1, 1.5], [8.1, v_high + 6.5], [6.5, v_high + 6.5], [0, v_high], [-6.5, v_high + 6.5], [-8.1, v_high + 6.5]])
-    low = polygon([[-8.1, 1.5], [8.1, 1.5], [8.1, v_low + 6.5], [6.5, v_low + 6.5], [0, v_low], [-6.5, v_low + 6.5], [-8.1, v_low + 6.5]])
-    ends = rect(8.2, 6.6, center: [96.6, 6.9])
-    foot = rect(196.8, 2.4, center: [0, 2.7])
-    outline = repeat(high, at: to_front) + repeat(low, at: to_back) + ends + mirror(ends, across: y) + foot
+  // why: fingers go down between the pens, so the rests are two broad, rounded waves with no prongs, thin blades or slots.
+  // Each is 8 mm from front to back. A seat's sides rise at 45 degrees to a crest that two neighbours share, so a pen up to 15 mm thick stays in it when the drawer is jerked.
+  // The rounded seat floor suits pens 10 mm thick and up. Thinner ones lie on it a little loosely.
+  param rest_t: length = 8 in 7..12 "Rest thickness, front to back"
+  param mouth_r: length = 3 in 2..4 "Roundness of the notches' mouths"
+  param crest_r: length = 3.2 in 3..3.6 "Roundness of the crests"
+  param edge_r: length = 2.5 in 2..2.6 "Roundness of the rests' long edges"
+  let seat_r = 5
+  let q = seat_r / sqrt(2)
+  let c = seat_r * sqrt(2)
+  // The seats lie this much lower, because a tilted pen touches only one end of each.
+  let dip = (rest_t / 2 - edge_r) * tan(tilt)
+  let s_low = v_low - dip
+  let s_high = v_high - dip
+  let top_high = s_high + (pitch - s_high + s_low) / 2
+  let top_low = s_low + 8
+  sketch front_rest_plan on xz(rest_y - rest_t / 2) {
+    high = polygon([[-q, s_high + q], [q, s_high + q], [q + 40, s_high + q + 40], [-q - 40, s_high + q + 40]]) + circle(r: seat_r, center: [0, s_high + c])
+    low = polygon([[-q, s_low + q], [q, s_low + q], [q + 40, s_low + q + 40], [-q - 40, s_low + q + 40]]) + circle(r: seat_r, center: [0, s_low + c])
+    wave = round(rect(260, top_high + 30, center: [0, (top_high - 30) / 2]) - repeat(high, at: to_front) - repeat(low, at: to_back), crest_r)
+    outline = wave & (rect(199.4, 30, center: [0, 16.5]) + rect(201.4, 30, center: [0, 18.5]))
   }
-  front_rest = extrude(front_rest_plan, 2.4)
+  front_rest = extrude(front_rest_plan, rest_t)
 
-  // Back rest: the other way round.
-  sketch back_rest_plan on xz(-rest_y - 1.2) {
-    high = polygon([[-8.1, 1.5], [8.1, 1.5], [8.1, v_high + 6.5], [6.5, v_high + 6.5], [0, v_high], [-6.5, v_high + 6.5], [-8.1, v_high + 6.5]])
-    low = polygon([[-8.1, 1.5], [8.1, 1.5], [8.1, v_low + 6.5], [6.5, v_low + 6.5], [0, v_low], [-6.5, v_low + 6.5], [-8.1, v_low + 6.5]])
-    ends = rect(8.2, 6.6, center: [96.6, 6.9])
-    foot = rect(196.8, 2.4, center: [0, 2.7])
-    outline = repeat(high, at: to_back) + repeat(low, at: to_front) + ends + mirror(ends, across: y) + foot
+  // Back rest: the other way round. Its two ends are lower, beside the low end of the outer pens.
+  sketch back_rest_plan on xz(-rest_y - rest_t / 2) {
+    high = polygon([[-q, s_high + q], [q, s_high + q], [q + 40, s_high + q + 40], [-q - 40, s_high + q + 40]]) + circle(r: seat_r, center: [0, s_high + c])
+    low = polygon([[-q, s_low + q], [q, s_low + q], [q + 40, s_low + q + 40], [-q - 40, s_low + q + 40]]) + circle(r: seat_r, center: [0, s_low + c])
+    ends = rect(60, 30, center: [4 * pitch + 30, top_low + 15])
+    wave = round(rect(260, top_high + 30, center: [0, (top_high - 30) / 2]) - repeat(high, at: to_back) - repeat(low, at: to_front) - ends - mirror(ends, across: y), crest_r)
+    outline = wave & (rect(199.4, 30, center: [0, 16.5]) + rect(201.4, 30, center: [0, 18.5]))
   }
-  back_rest = extrude(back_rest_plan, 2.4)
+  back_rest = extrude(back_rest_plan, rest_t)
+  // One line for both long edges of each rest.
+  soft_front = fillet(edges(front_rest.start, front_rest.sides, convex) + edges(front_rest.end, front_rest.sides, convex), edge_r)
+  soft_back = fillet(edges(back_rest.start, back_rest.sides, convex) + edges(back_rest.end, back_rest.sides, convex), edge_r)
 
   // why: a notch in this tray's inner wall lets a thumb past it, to pinch the NEIGHBOUR's intact wall there.
   // Each inner wall has one notch, offset from the neighbour's, so each tray is freed at two spots. Both notches face the low end of a pen.
-  sketch left_notch_plan on yz(-(tray.w / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [32.5, tray.h]) }
+  sketch left_notch_plan on yz(-(tray.w / 2 - tray.wall / 2)) { notch = round(circle(d: tray.notch_d, center: [32.5, tray.h]) + rect(60, 20, center: [32.5, tray.h + 10]), mouth_r) }
   left_notch = cut(left_notch_plan, depth: 5, both: true)
-  sketch back_notch_plan on xz(-(tray.d / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [-2 * pitch, tray.h]) }
+  sketch back_notch_plan on xz(-(tray.d / 2 - tray.wall / 2)) { notch = round(circle(d: tray.notch_d, center: [-2 * pitch, tray.h]) + rect(60, 20, center: [-2 * pitch, tray.h + 10]), mouth_r) }
   back_notch = cut(back_notch_plan, depth: 5, both: true)
+  // The rim's outer edge and the outer edges of both notches run on as one. The tray above rests further in, so it loses no contact.
+  soft_rim = fillet(edges(near: [102.5, 0, 36]) + edges(near: [-102.5, 0, 36]) + edges(near: [0, -80, 36]) + edges(near: [0, 80, 36]), 0.5)
+  soft_groove = fillet(edges(near: [-60, -79.4, tray.h]) + edges(near: [60, -79.4, tray.h]) + edges(near: [60, 79.4, tray.h]), 0.25)
+  soft_left_notch = fillet(edges(near: [-100.5, 32.5, 25]), 0.8, run_on: false)
+  soft_back_notch = fillet(edges(near: [-2 * pitch, 78, 25]), 0.8, run_on: false)
 
   // Where the example pens lie: the bottom line of each pair of Vs, from its lower end.
   frame pen_0 = place(origin: [-4 * pitch, 75, v_low - (75 - rest_y) * tan(tilt)], z: [0, sin(tilt), cos(tilt)], x: [0, -cos(tilt), sin(tilt)])

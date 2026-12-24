@@ -12,6 +12,11 @@ part "Checking tray" {
   shell = import("tray_low.part")
   use tray = part("tray.part")
 
+  // why: hands reach in here all day, so what stands up between the contents is broad and rounded, about 2 mm in radius where there is room. Where the contents leave no room, the wall is thin and its whole top is round.
+  // The step above the floor, all the way round, and the foot of the rim's bevel.
+  soft_step = fillet(edges(near: [98.2, 0, 4.2]), 2)
+  soft_bevel = fillet(edges(near: [100.5, 0, rim - 0.8]), 1)
+
   // why: the lid's flat underside, and the bottom of any tray stacked here, end 3 mm below the rim. Seats bring the top of each lower thing up to the medium notes' tops, 1.4 mm below that,
   // so with the lid held on nothing can climb out of its seat, whatever is missing beside it. The seats don't squeeze: the gap lets the lid close on a thing about 1 mm bigger.
   let ceiling = rim - tray.nest
@@ -34,8 +39,12 @@ part "Checking tray" {
   // why: one plain open bay for whatever goes along that day, up to about 26 mm high. The gap on its left is for fingers round the pen.
   param fence_h: length = 15 in 12..22 "Wall height of the open bay"
   param bay_x: length = 12 in 10..30 "Left wall of the open bay"
-  sketch bay_plan on xy(1.5) { outline = rect(1.6, 75.7, center: [bay_x + 0.8, -40.15]) + rect(100.8 - bay_x, 1.6, center: [(100.8 + bay_x) / 2, -3.1]) }
+  sketch bay_plan on xy(1.5) { outline = rect(3.2, 77, center: [bay_x + 1.6, -40.5]) }
   bay_wall = extrude(bay_plan, fence_h)
+  soft_bay = fillet(edges(bay_wall.end, bay_wall.sides), 1.5)
+  sketch bay_back_plan on xy(1.5) { outline = rect(100 - bay_x, 4, center: [(101.6 + bay_x) / 2 , -3.5]) }
+  bay_back = extrude(bay_back_plan, fence_h)
+  soft_bay_back = fillet(edges(bay_back.end, bay_back.sides), 1.8)
 
   // why: press the large pad's back edge down and its front edge swings up to grab. It lies on a pivot bar just behind its middle and on two small steps at the front, so it is steady until pressed.
   // Behind the bar the pad's edge can go down about 7 mm, onto two low stops level with the lid slot's arch. They keep it from sliding under or flipping, so it falls back when let go.
@@ -43,75 +52,92 @@ part "Checking tray" {
   let seat_l = top_z - 10
   let lip_z = ceiling - 1
   param note_pivot: length = 46 in 44..52 "Pivot under the large notes, from their front edge"
-  sketch slope_plan on yz(-94) { outline = round(polygon([[-3.4, 0.4], [6.3, 0.4], [6.3, seat_l], [0.9, seat_l], [0.9, lip_z], [-3.4, lip_z]]), 0.5) }
-  slope_l = extrude(slope_plan, 5)
-  sketch slope_r_plan on yz(-34) { outline = round(polygon([[-3.4, 0.4], [6.3, 0.4], [6.3, seat_l], [0.9, seat_l], [0.9, lip_z], [-3.4, lip_z]]), 0.5) }
-  slope_r = extrude(slope_r_plan, 5)
-  sketch pivot_plan on yz(-101) { outline = rect(2.4, seat_l - 1.6, center: [1.5 + note_pivot, (seat_l + 0.4) / 2]) + circle(d: 2.4, center: [1.5 + note_pivot, seat_l - 1.2]) }
+  sketch slope_plan on yz(-101) { outline = (round(polygon([[-3.4, -3], [0.9, -3], [0.9, lip_z], [-3.4, lip_z]]), 2) + round(polygon([[-3, -3], [6.3, -3], [6.3, seat_l], [-3, seat_l]]), 2)) & rect(20, 40, center: [0, 20.4]) }
+  slope_l = extrude(slope_plan, 12)
+  soft_slope_l = fillet(edges(slope_l.end, slope_l.sides, convex), 1.8)
+  sketch slope_r_plan on yz(-34) { outline = (round(polygon([[-3.4, -3], [0.9, -3], [0.9, lip_z], [-3.4, lip_z]]), 2) + round(polygon([[-3, -3], [6.3, -3], [6.3, seat_l], [-3, seat_l]]), 2)) & rect(20, 40, center: [0, 20.4]) }
+  slope_r = extrude(slope_r_plan, 7.5)
+  soft_slope_r = fillet(edges(slope_r.start, slope_r.sides, convex) + edges(slope_r.end, slope_r.sides, convex), 1.8)
+  sketch pivot_plan on yz(-101) { outline = rect(4, seat_l - 2.4, center: [1.5 + note_pivot, (seat_l - 1.6) / 2]) + circle(d: 4, center: [1.5 + note_pivot, seat_l - 2]) }
   pivot = extrude(pivot_plan, 78.5)
   param note_drop: length = 7 in 5..12 "How far below the pad its rear stops are"
-  sketch rear_plan on xy(1.5) { outline = rect(5, 7, center: [-91.5, 75.5]) + rect(5, 7, center: [-31.5, 75.5]) }
+  sketch rear_plan on xy(1.5) { outline = rect(5, 7, center: [-91.5, 75.5], corner: [2, 2, 0, 0]) + rect(5, 7, center: [-31.5, 75.5], corner: [2, 2, 0, 0]) }
   rear_stops = extrude(rear_plan, seat_l - note_drop - 1.5)
-  sketch side_plan on yz(-23.6) { outline = round(polygon([[19.4, 0.4], [79, 0.4], [79, 16.5], [55, 16.5], [36, 24.5], [19.4, 24.5]]), 1) }
-  side_wall = extrude(side_plan, 1.6)
+  soft_rear = fillet(edges(rear_stops.end, rear_stops.sides), 1.8)
+  // No room for more than 2 mm here: the pad is on one side, and the pen's clip may be on the other. So its whole edge is round.
+  sketch side_plan on yz(-23.6) { outline = round(polygon([[19.4, -4], [84, -4], [84, 16.5], [55, 16.5], [36, 24.5], [19.4, 24.5]]), 4) & rect(59.6, 40, center: [49.2, 20.4]) }
+  side_wall = extrude(side_plan, 2)
+  soft_side = fillet(edges(side_wall.start, side_wall.sides, convex) + edges(side_wall.end, side_wall.sides, convex), 0.95)
 
   // why: sticky notes are hard to pinch out, so every other pad stands on a long edge in a slot of its own, two medium and then two small, to be pinched from left and right with about 14 mm for fingers.
-  // Low channels hold only the ends. Each slot widens at the top to guide a pad back in with one hand.
+  // Low rounded blocks hold only the ends, and one block serves the pads on both sides of it. Their round tops guide a pad back in with one hand.
+  let half = note_t / 2
+  let med_r = pad_x + pad_step + half
+  let small_l = small_x - half
+  let small_r = small_x + pad_step + half
+  let low_top = 17
+  let small_top = seat_s + 10.4
   sketch slot_plan on xy(1.5) {
-    medium = rect(note_t + 4.8, 82.4, center: [0, m_mid + 0.2]) - rect(note_t, 77.2, center: [0, m_mid]) - rect(30, 57, center: [0, m_mid])
-    outline = repeat(medium, at: [[pad_x, 0], [pad_x + pad_step, 0]])
+    outline = rect(pad_x - half + 2.5, 14, center: [(pad_x - half - 2.5) / 2, 72.6], corner: [2.4, 2.4, 0, 0]) + rect(5, 13, center: [pad_x - half - 2.5, 2.6], corner: 2.4) + rect(pad_step - note_t, 14, center: [pad_x + pad_step / 2, 2.6], corner: 3) + rect(pad_step - note_t, 14, center: [pad_x + pad_step / 2, 72.6], corner: [3, 3, 0, 0]) + rect(7, 14, center: [med_r + 3.5, 72.6], corner: [3, 3, 0, 0])
   }
-  slots = extrude(slot_plan, 15.5)
+  slots = extrude(slot_plan, low_top - 1.5)
+  soft_slots = fillet(edges(slots.end, slots.sides), 2)
   sketch small_slot_plan on xy(1.5) {
-    small = rect(note_t + 4.8, 56.8, center: [0, s_mid], corner: 1.5) - rect(note_t, 52, center: [0, s_mid]) - rect(30, 36, center: [0, s_mid])
-    outline = repeat(small, at: [[small_x, 0], [small_x + pad_step, 0]])
+    outline = rect(small_l - med_r, 13, center: [(small_l + med_r) / 2, 2.1], corner: 3) + rect(pad_step - note_t, 13, center: [small_x + pad_step / 2, 2.1], corner: 3) + rect(pad_step - note_t, 14, center: [small_x + pad_step / 2, 48.5], corner: 3)
+    left = rect(4.4, 14, center: [small_l - 2.2, 48.5], corner: 1.8)
+    right_pair = repeat(rect(5, 14, center: [small_r + 2.5, 0], corner: 2.4), at: [[0, 1.6], [0, 48.5]])
   }
-  small_slots = extrude(small_slot_plan, seat_s + 10.4 - 1.5)
-  sketch mouth_plan on xz(-m_mid) {
-    mouth = polygon([[-note_t / 2, 13], [note_t / 2, 13], [1.25 + note_t / 2, 17.2], [-1.25 - note_t / 2, 17.2]])
-    outline = repeat(mouth, at: [[pad_x, 0], [pad_x + pad_step, 0]])
-  }
-  mouths = cut(mouth_plan, depth: 77.2, both: true)
-  sketch small_mouth_plan on xz(-s_mid) {
-    mouth = polygon([[-note_t / 2, seat_s + 10.4 - 4], [note_t / 2, seat_s + 10.4 - 4], [1.25 + note_t / 2, seat_s + 10.4 + 0.2], [-1.25 - note_t / 2, seat_s + 10.4 + 0.2]])
-    outline = repeat(mouth, at: [[small_x, 0], [small_x + pad_step, 0]])
-  }
-  small_mouths = cut(small_mouth_plan, depth: 52, both: true)
-  // The end walls stand past the pads' ends, clear of fingers, and are a little higher so that a thin, worn pad can't slide over them.
-  sketch end_plan on xy(1.5) { outline = repeat(rect(note_t + 4.8, 2.4, center: [0, -2.7], corner: 1), at: [[pad_x, 0], [pad_x + pad_step, 0]]) }
-  end_walls = extrude(end_plan, 19)
-  sketch small_end_plan on xy(1.5) {
-    pair = rect(note_t + 4.8, 2.4, center: [0, -2.7], corner: 1) + rect(note_t + 4.8, 2.4, center: [0, 51.7], corner: 1)
-    outline = repeat(pair, at: [[small_x, 0], [small_x + pad_step, 0]])
-  }
-  small_ends = extrude(small_end_plan, seat_s + 13.9 - 1.5)
+  small_slots = extrude(small_slot_plan, small_top - 1.5)
+  soft_small_slots = fillet(edges(small_slots.end, small_slots.sides), 1.9)
+  // One broad, rounded wall stands past the pads' front ends, clear of fingers. It is a little higher so that a thin, worn pad can't slide over it.
+  sketch end_plan on xz(1.5) { outline = round(polygon([[0.5, -5], [small_r + 5, -5], [small_r + 5, small_top + 3.5], [med_r + 4, small_top + 3.5], [med_r + 4, 20.5], [0.5, 20.5]]), 3) & rect(200, 40, center: [0, 21.5]) }
+  end_walls = extrude(end_plan, 4)
+  soft_ends = fillet(edges(end_walls.start, end_walls.sides, convex) + edges(end_walls.end, end_walls.sides, convex), 1.8)
+  sketch small_end_plan on xz(-54.5) { outline = round(polygon([[small_l - 4.4, -5], [small_r + 5, -5], [small_r + 5, small_top + 3.5], [small_l - 4.4, small_top + 3.5]]), 3) & rect(200, 40, center: [0, 21.5]) }
+  small_ends = extrude(small_end_plan, 4)
+  soft_small_ends = fillet(edges(small_ends.start, small_ends.sides, convex) + edges(small_ends.end, small_ends.sides, convex), 1.8)
   // The small pads are only 15 mm high, so they stand on steps at their ends.
   sketch step_plan on xy(1.5) {
     pair = rect(note_t + 1, 53, center: [0, s_mid]) - rect(30, 36, center: [0, s_mid])
     outline = repeat(pair, at: [[small_x, 0], [small_x + pad_step, 0]])
   }
   steps = extrude(step_plan, seat_s - 1.5)
+  soft_steps = fillet(edges(near: [small_x, 6.5, seat_s]) + edges(near: [small_x + pad_step, 6.5, seat_s]) + edges(near: [small_x, 42.5, seat_s]) + edges(near: [small_x + pad_step, 42.5, seat_s]), 1.5)
 
   // why: three loose ink cartridges lie side by side against the left wall, across two scalloped ribs. Press the back end down past the back rib, and the front end tips up to grab.
   // rough: about 60 x 8 mm is read from a photo beside a ruler. The bay takes up to 62 mm long and 9 mm across.
   // The bay is open below. Two low cross ribs near its ends stop a pressed or dropped cartridge after 4 mm, so it can't slip down into the bay.
   let ink_x = -85.3
   let ink_y = -46.4
-  sketch ink_stop_plan on xy(1.5) { outline = rect(30.5, 1.6, center: [-85.65, ink_y + 27.25]) + rect(30.5, 1.6, center: [-85.65, ink_y - 28.25]) }
+  sketch ink_stop_plan on xy(1.5) { outline = rect(30.5, 3, center: [-85.65, ink_y + 26.4]) + rect(30.5, 3.4, center: [-85.65, ink_y - 29.1]) }
   ink_stops = extrude(ink_stop_plan, ink_up + 0.1)
-  sketch ink_plan on xy(1.5) { outline = rect(30.5, 1.6, center: [-85.65, -14.3]) + rect(1.4, 10, center: [-100.3, -18.5]) }
+  soft_ink_stops = fillet(edges(ink_stops.end, ink_stops.sides), 1.4)
+  sketch ink_plan on xy(1.5) { outline = rect(30.5, 2.4, center: [-85.65, -13.9]) + rect(1.4, 10, center: [-100.3, -18.5]) }
   ink_bay = extrude(ink_plan, ink_up + 11.5)
-  // The crests between the seats stop 1 mm below the cartridges' tops. They keep the cartridges from rolling over each other when the case stands on its left or right side.
-  sketch ink_rib_plan on xz(-ink_y - 13.25) {
-    seats = repeat(circle(d: 8.6, center: [ink_x, 9.9 + ink_up]) + rect(8.6, 6, center: [ink_x, 12.9 + ink_up]), at: [[-10, 0], [0, 0], [10, 0]])
-    outline = rect(30.5, 12.4 + ink_up, center: [-85.65, 6.6 + ink_up / 2]) - seats
+  soft_ink_bay = fillet(edges(ink_bay.end, ink_bay.sides), 0.65)
+  // Two broad ribs carry the cartridges. Their long edges are round.
+  let ink_c = 9.9 + ink_up
+  sketch ink_rib_plan on xz(-ink_y - 14.4) {
+    seats = repeat(circle(d: 8.6, center: [ink_x, ink_c]), at: [[-10, 0], [0, 0], [10, 0]])
+    outline = round(rect(30.5, ink_c - 2.2 - 0.4, center: [-85.65, (ink_c - 2.2 + 0.4) / 2]) - seats, 0.5)
   }
-  ink_rib_back = extrude(ink_rib_plan, 3)
-  sketch ink_rib_front_plan on xz(-ink_y + 19.75) {
-    seats = repeat(circle(d: 8.6, center: [ink_x, 9.9 + ink_up]) + rect(8.6, 6, center: [ink_x, 12.9 + ink_up]), at: [[-10, 0], [0, 0], [10, 0]])
-    outline = rect(30.5, 12.4 + ink_up, center: [-85.65, 6.6 + ink_up / 2]) - seats
+  ink_rib_back = extrude(ink_rib_plan, 8)
+  soft_rib_back = fillet(edges(ink_rib_back.start, ink_rib_back.sides, convex) + edges(ink_rib_back.end, ink_rib_back.sides, convex), 1.5)
+  sketch ink_rib_front_plan on xz(-ink_y + 14.75) {
+    seats = repeat(circle(d: 8.6, center: [ink_x, ink_c]), at: [[-10, 0], [0, 0], [10, 0]])
+    outline = round(rect(30.5, ink_c - 2.2 - 0.4, center: [-85.65, (ink_c - 2.2 + 0.4) / 2]) - seats, 0.5)
   }
-  ink_rib_front = extrude(ink_rib_front_plan, 3)
+  ink_rib_front = extrude(ink_rib_front_plan, 8)
+  soft_rib_front = fillet(edges(ink_rib_front.start, ink_rib_front.sides, convex) + edges(ink_rib_front.end, ink_rib_front.sides, convex), 1.5)
+  // Between the cartridges there is room for only 1.4 mm. Each crest is a low hump, longer than the rib is high, with its whole edge round. It stops 1 mm below the cartridges' tops.
+  // The crests keep the cartridges from rolling over each other when the case stands on its left or right side.
+  sketch crest_plan on yz(ink_x - 5.7) {
+    hump = round(polygon([[-6, ink_c - 7], [6, ink_c - 7], [4.6, ink_c + 2.9], [-4.6, ink_c + 2.9]]), 3) & rect(30, 20, center: [0, ink_c + 6])
+    outline = repeat(hump, at: [[ink_y + 10.4, 0], [ink_y - 18.75, 0]])
+  }
+  crests = extrude(crest_plan, 1.4)
+  soft_crests = fillet(edges(crests.start, crests.sides, convex) + edges(crests.end, crests.sides, convex), 0.65)
+  more_crests = repeat(crests + soft_crests, by: [10, 0, 0], count: 2)
 
   // why: the name stamp is a Shachihata Name 9. Its straight body lies to the front and its thicker cap to the back. Two shallow V cradles, both clear of the cap, centre the body.
   // Nothing closes round the cap. The back cradle is past the stamp's middle, with empty space under the cap: press the cap down and the body's end swings up, so it is lifted by its body and not by its cap.
@@ -121,17 +147,21 @@ part "Checking tray" {
   param stamp_d: length = 16.8 in 15..18 "Stamp body thickness"
   param stamp_x: length = -37.2 in -40..-35 "Centre of the stamp"
   let vee_z = top_z - stamp_cap / 2 - stamp_d * 0.57735
-  sketch vee_f_plan on xz(54) {
-    outline = rect(21.2, 21 - 0.4, center: [stamp_x, 10.7]) - polygon([[stamp_x, vee_z], [stamp_x + 9.2, vee_z + 9.2 * 0.5774], [stamp_x + 9.2, 30], [stamp_x - 9.2, 30], [stamp_x - 9.2, vee_z + 9.2 * 0.5774]])
+  // Each cradle is 8 mm from front to back, and its horns are 4 mm wide.
+  sketch vee_f_plan on xz(49) {
+    outline = round(rect(26.6, 25, center: [stamp_x, 8.5]) - polygon([[stamp_x, vee_z], [stamp_x + 9.2, vee_z + 9.2 * 0.5774], [stamp_x + 9.2, 30], [stamp_x - 9.2, 30], [stamp_x - 9.2, vee_z + 9.2 * 0.5774]]), 2) & rect(40, 40, center: [stamp_x, 20.4])
   }
-  vee_f = extrude(vee_f_plan, 3)
-  sketch vee_b_plan on xz(29) {
-    outline = rect(21.2, 21 - 0.4, center: [stamp_x, 10.7]) - polygon([[stamp_x, vee_z], [stamp_x + 9.2, vee_z + 9.2 * 0.5774], [stamp_x + 9.2, 30], [stamp_x - 9.2, 30], [stamp_x - 9.2, vee_z + 9.2 * 0.5774]])
+  vee_f = extrude(vee_f_plan, 8)
+  soft_vee_f = fillet(edges(vee_f.start, vee_f.sides, convex) + edges(vee_f.end, vee_f.sides, convex), 1.8)
+  sketch vee_b_plan on xz(27.5) {
+    outline = round(rect(26.6, 25, center: [stamp_x, 8.5]) - polygon([[stamp_x, vee_z], [stamp_x + 9.2, vee_z + 9.2 * 0.5774], [stamp_x + 9.2, 30], [stamp_x - 9.2, 30], [stamp_x - 9.2, vee_z + 9.2 * 0.5774]]), 2) & rect(40, 40, center: [stamp_x, 20.4])
   }
-  vee_b = extrude(vee_b_plan, 3)
+  vee_b = extrude(vee_b_plan, 8)
+  soft_vee_b = fillet(edges(vee_b.start, vee_b.sides, convex) + edges(vee_b.end, vee_b.sides, convex), 1.8)
   // A stop behind the cap, low enough for the cap to swing down past it.
-  sketch cap_stop_plan on xy(1.5) { outline = rect(16, 2, center: [stamp_x, stamp_len - 74.9]) }
+  sketch cap_stop_plan on xy(1.5) { outline = rect(16, 4.4, center: [stamp_x, stamp_len - 73.7], corner: 1.5) }
   cap_stop = extrude(cap_stop_plan, 15)
+  soft_cap_stop = fillet(edges(cap_stop.end, cap_stop.sides), 1.9)
 
   // why: only the Platinum Soft Pen, clear barrel, goes here, front to back near the middle. The plain end is raised at the front, to pinch, and the cap end with the clip lies low at the back, in a lane of its own between the large and the medium pads.
   // Thickness and length are from a shop page. rough: the clip, about 45 mm long and 4 to 5 mm high, and the cap, about 60 mm long, are read from a photo.
@@ -148,17 +178,22 @@ part "Checking tray" {
   let pen_front = -(tray.d / 2 - tray.wall)
   let pen_back = pen_front + pen_len + pen_play
   let cap_z = tray.floor_t + 0.2 + pen_clip + pen_d / 2
-  let za = cap_z + 53.7 * tan(pen_tilt)
+  let za = cap_z + 55.5 * tan(pen_tilt)
   let zb = cap_z + 97.7 * tan(pen_tilt)
   let ra = pen_d / 2 + cap_fit
   let rb = pen_d / 2 + pen_fit
-  sketch cradle_plan on xz(52.5 - pen_back) { cradle = rect(20.6, za + 6, center: [pen_x + 0.7, (za + 9) / 2]) - circle(r: ra, center: [pen_x, za + cap_fit]) - rect(2 * ra, 12, center: [pen_x, za + cap_fit + 6]) }
-  cradle_b = extrude(cradle_plan, 2.4)
-  sketch cradle_f_plan on xz(96.5 - pen_back) { cradle = rect(2 * rb + 4, zb + 3, center: [pen_x, (zb + 6) / 2]) - circle(r: rb, center: [pen_x, zb + pen_fit]) - rect(2 * rb, 10, center: [pen_x, zb + pen_fit + 5]) }
-  cradle_f = extrude(cradle_f_plan, 2.4)
-  sketch pen_stop_plan on xy(1.5) { outline = rect(16, 2, center: [pen_x, pen_back + 1]) }
+  // Each cradle is 8 mm from front to back, with broad, rounded sides. The seats lie a little lower, because the tilted pen touches only one end of each.
+  let pen_dip = 2.2 * tan(pen_tilt)
+  sketch cradle_plan on xz(51.5 - pen_back) { cradle = round(rect(pad_x - half - pen_x + 9, za + 16, center: [(pad_x - half + pen_x - 9) / 2, za / 2 - 0.5]) - circle(r: ra, center: [pen_x, za + cap_fit - pen_dip]) - rect(2 * ra, 20, center: [pen_x, za + cap_fit - pen_dip + 10]) + rect(4.8, za + 16, center: [pen_x - ra - 2.4, za / 2 - 0.5]), 1.9) & rect(40, 40, center: [pen_x, 21.5]) }
+  cradle_b = extrude(cradle_plan, 8)
+  soft_cradle_b = fillet(edges(cradle_b.start, cradle_b.sides, convex) + edges(cradle_b.end, cradle_b.sides, convex), 1.8)
+  sketch cradle_f_plan on xz(93.7 - pen_back) { cradle = round(rect(2 * rb + 8.4, zb + 12, center: [pen_x, zb / 2 - 1.5]) - circle(r: rb, center: [pen_x, zb + pen_fit - pen_dip]) - rect(2 * rb, 20, center: [pen_x, zb + pen_fit - pen_dip + 10]), 1.9) & rect(40, 40, center: [pen_x, 21.5]) }
+  cradle_f = extrude(cradle_f_plan, 8)
+  soft_cradle_f = fillet(edges(cradle_f.start, cradle_f.sides, convex) + edges(cradle_f.end, cradle_f.sides, convex), 1.8)
+  sketch pen_stop_plan on xy(1.5) { outline = rect(16, 5, center: [pen_x, pen_back + 2.5], corner: 2) }
   // High enough that the pen can't ride over it while the case is upside down.
   pen_stop = extrude(pen_stop_plan, 20.5)
+  soft_pen_stop = fillet(edges(pen_stop.end, pen_stop.sides), 2)
 
   // why: one spare nib, with its stem, lies between the cartridges and the stamp, its tip to the back.
   // The lid closes 0.5 mm above the trough's walls, less than the thin stem, so the nib can't get out. Its back wall is in line with the cartridges' one, 15 mm in front of the large pad, for fingers under that pad.
@@ -168,12 +203,16 @@ part "Checking tray" {
   let nib_z = ceiling - nib_gap
   let nib_x = -64.9
   // The wall between the trough and the cartridges is also the cartridges' right-hand stop.
-  sketch nib_plan on xy(1.5) { outline = rect(12.1, 65.5, center: [-64.95, -46.25]) + rect(1.6, 65.1, center: [-70.2, -46.05]) + rect(12.6, 21.6, center: [-53.9, -24.3]) }
+  sketch nib_plan on xy(1.5) { outline = rect(13.2, 66.3, center: [-64.4, -45.85]) + rect(1.6, 65.9, center: [-70.2, -45.65]) + rect(12.6, 23.6, center: [-53.9, -24.5], corner: [0, 2, 1.2, 0]) }
   nib_block = extrude(nib_plan, nib_z - 1.5)
   sketch nib_trough_plan on xz(45.1) { trough = (circle(d: 9, center: [nib_x, 24.1]) & rect(9, 4.6, center: [nib_x, 21.8])) + rect(9, nib_z - 24, center: [nib_x, (nib_z + 24) / 2]) }
   nib_trough = cut(nib_trough_plan, depth: 60, both: true)
   sketch nib_scoop_plan on xz(25.1) { scoop = polygon([[nib_x - 0.6, 19.6], [nib_x + 0.4, 19.6], [-49.4, nib_z + 0.1], [-49.4, 32], [nib_x - 0.6, 32]]) }
   nib_scoop = cut(nib_scoop_plan, depth: 20, both: true)
+
+  // The trough's walls are thin, so that the nib and the cartridges have room. All its top edges are round.
+  soft_scoop = fillet(edges(near: [nib_x + 4.5, -35.1, 25]), 0.7)
+  soft_nib = fillet(edges(nib_block.end), 0.7)
 
   // why: walls that run into the shell must not stick out past the foot, or this tray won't sit in the one below. This trims them off and puts the flare back.
   let flare = tray.rim_c - 0.05
@@ -200,10 +239,12 @@ part "Checking tray" {
   arch_l_low = extrude(arch_l_low_plan, 100 - in_x + 1.4)
   sketch arch_l_plan on yz(-101) { outline = circle(d: 2 * arch_r, center: [-15, tab_z]) & rect(40, 12, center: [-15, 9.2]) }
   arch_l = extrude(arch_l_plan, 101 - in_x + 1.4)
+  soft_arch_l = fillet(edges(arch_l.end, arch_l.sides), 0.8)
   sketch arch_b_low_plan on xz(-77.5) { outline = circle(d: 2 * arch_r, center: [-72, tab_z]) & rect(40, 3.4, center: [-72, 1.7]) }
   arch_b_low = extrude(arch_b_low_plan, 77.5 - in_y + 1.4)
   sketch arch_b_plan on xz(-78.5) { outline = circle(d: 2 * arch_r, center: [-72, tab_z]) & rect(40, 12, center: [-72, 9.2]) }
   arch_b = extrude(arch_b_plan, 78.5 - in_y + 1.4)
+  soft_arch_b = fillet(edges(arch_b.end, arch_b.sides), 0.8)
   sketch slot_l_plan on yz(-in_x - 6) { slot = circle(d: 2 * slot_r, center: [-15, tab_z]) }
   slot_l = cut(slot_l_plan, depth: 12, both: true)
   sketch slot_b_plan on xz(-in_y - 6) { slot = circle(d: 2 * slot_r, center: [-72, tab_z]) }
@@ -211,10 +252,16 @@ part "Checking tray" {
 
   // why: A notch in this tray's inner wall lets a thumb past it, to pinch the NEIGHBOUR's intact wall there.
   // Each inner wall has one notch, offset from the neighbour's, so each tray is freed at two spots.
-  sketch right_notch_plan on yz((tray.w / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [-15, rim]) }
+  sketch right_notch_plan on yz((tray.w / 2 - tray.wall / 2)) { notch = round(circle(d: tray.notch_d, center: [-15, rim]) + rect(60, 20, center: [-15, rim + 10]), 1.5) }
   right_notch = cut(right_notch_plan, depth: 5, both: true)
-  sketch back_notch_plan on xz(-(tray.d / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [72, rim]) }
+  sketch back_notch_plan on xz(-(tray.d / 2 - tray.wall / 2)) { notch = round(circle(d: tray.notch_d, center: [72, rim]) + rect(60, 20, center: [72, rim + 10]), 1.5) }
   back_notch = cut(back_notch_plan, depth: 5, both: true)
+
+  // The rim's outer edge and the outer edges of both notches run on as one.
+  soft_right_notch = fillet(edges(near: [100.5, -15, rim - 11]), 0.8, run_on: false)
+  soft_back_notch = fillet(edges(near: [72, 78, rim - 11]), 0.6, run_on: false)
+  soft_rim = fillet(edges(near: [-102.5, 0, rim]) + edges(near: [102.5, 20, rim]) + edges(near: [0, -80, rim]) + edges(near: [0, 80, rim]), 0.5)
+  soft_groove = fillet(edges(near: [-60, -79.4, rim]) + edges(near: [60, -79.4, rim]) + edges(near: [-60, 79.4, rim]), 0.25)
 
   // Where the example contents lie.
   let pen_off = 0.7072 * pen_d + 0.03
