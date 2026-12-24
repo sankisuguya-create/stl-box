@@ -43,11 +43,40 @@ part "Pen tray" {
   }
   right_rest = extrude(right_rest_plan, 2.4)
 
-  // why: A notch in this tray's inner wall lets a thumb past it, to pinch the NEIGHBOUR's intact wall there.
-  // Each inner wall has one notch, offset from the neighbour's, so each tray is freed at two spots.
-  sketch left_notch_plan on yz(-(tray.w / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [32.5, tray.h]) }
+  // why: when not in use, the lid lies face down under this tray, with its two tabs up. Each tab stands in an arched slot, open to the outside.
+  // The left slot holds the tray front to back and the back slot holds it left to right, so it rests flat on the lid's band and can't slide off.
+  // A thin arch inside closes each slot off from the pens. The tray stands just as well without the lid.
+  use lid = part("lid.part")
+  param slot_gap: length = 0.5 in 0.3..0.8 "Gap round the lid's tabs"
+  let tab_z = lid.top_t - (tray.nest + lid.top_t)
+  let slot_r = tray.notch_d / 2 - lid.tab_gap + slot_gap
+  let arch_r = slot_r + 1.4
+  let in_x = tray.w / 2 - 2 * tray.wall - tray.fit_gap - 0.4
+  let in_y = tray.d / 2 - 2 * tray.wall - tray.fit_gap - 0.4
+  sketch arch_l_low_plan on yz(-100) { outline = circle(d: 2 * arch_r, center: [-15, tab_z]) & rect(40, 3.4, center: [-15, 1.7]) }
+  arch_l_low = extrude(arch_l_low_plan, 100 - in_x + 1.4)
+  sketch arch_l_plan on yz(-101) { outline = circle(d: 2 * arch_r, center: [-15, tab_z]) & rect(40, 12, center: [-15, 9.2]) }
+  arch_l = extrude(arch_l_plan, 101 - in_x + 1.4)
+  sketch arch_b_low_plan on xz(-77.5) { outline = circle(d: 2 * arch_r + 1.6, center: [45, tab_z]) & rect(40, 3.4, center: [45, 1.7]) }
+  arch_b_low = extrude(arch_b_low_plan, 77.5 - in_y + 1.4)
+  sketch arch_b_plan on xz(-78.5) { outline = circle(d: 2 * arch_r, center: [45, tab_z]) & rect(40, 12, center: [45, 9.2]) }
+  arch_b = extrude(arch_b_plan, 78.5 - in_y + 1.4)
+  // The corner between the back arch and the pen rest is filled, so no narrow gap is left there.
+  sketch corner_low_plan on xy(1.5) { outline = rect(6.5, 77.5 - in_y + 1.4, center: [35.25, (77.5 + in_y - 1.4) / 2]) }
+  corner_low = extrude(corner_low_plan, 2)
+  sketch corner_plan on xy(3.2) { outline = rect(6.5, 78.5 - in_y + 1.4, center: [35.25, (78.5 + in_y - 1.4) / 2]) }
+  corner = extrude(corner_plan, 4.3)
+  sketch slot_l_plan on yz(-in_x - 6) { slot = circle(d: 2 * slot_r, center: [-15, tab_z]) }
+  slot_l = cut(slot_l_plan, depth: 12, both: true)
+  sketch slot_b_plan on xz(-in_y - 6) { slot = circle(d: 2 * slot_r, center: [45, tab_z]) }
+  slot_b = cut(slot_b_plan, depth: 12, both: true)
+
+  // A notch in this tray's inner wall lets a thumb past it, to pinch the neighbour's intact wall there. Each inner wall has one, offset from the neighbour's.
+  // why: they reach deeper than the other trays' by the height of the stored lid, so the neighbours are as easy to pinch when this tray stands on it.
+  let drop = tray.nest + lid.top_t
+  sketch left_notch_plan on yz(-(tray.w / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [32.5, tray.h - drop]) + rect(tray.notch_d, drop + 1, center: [32.5, tray.h - (drop - 1) / 2]) }
   left_notch = cut(left_notch_plan, depth: 5, both: true)
-  sketch back_notch_plan on xz(-(tray.d / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [-51, tray.h]) }
+  sketch back_notch_plan on xz(-(tray.d / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [-51, tray.h - drop]) + rect(tray.notch_d, drop + 1, center: [-51, tray.h - (drop - 1) / 2]) }
   back_notch = cut(back_notch_plan, depth: 5, both: true)
 
   // Where the example pens lie: the bottom line of each pair of Vs, from its lower end.
@@ -61,6 +90,8 @@ part "Pen tray" {
   frame pen_7 = place(origin: [97.5, 3 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [sin(tilt), 0, cos(tilt)], x: [-cos(tilt), 0, sin(tilt)])
   frame pen_8 = place(origin: [-97.5, 4 * pitch, v_low - (97.5 - rest_x) * tan(tilt)], z: [-sin(tilt), 0, cos(tilt)], x: [cos(tilt), 0, sin(tilt)])
 
+  // Only the rim over the belt grooves is thinner than 1 mm, as on the other trays.
+  check min_wall >= 0.55
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame print_bed = place(shell.bottom, at: [0, 0])
 }
