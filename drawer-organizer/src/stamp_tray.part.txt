@@ -33,14 +33,20 @@ part "Checking tray" {
   sketch side_plan on yz(-18.3) { outline = round(polygon([[19.4, 0.4], [79, 0.4], [79, 16.5], [55, 16.5], [36, 24.5], [19.4, 24.5]]), 1) }
   side_wall = extrude(side_plan, 1.6)
 
-  // why: the large notes lie flat on two high rails, so the lid holds the whole pad. A slope steep enough to help fingers would stand above the lid.
-  // Between the rails it is open down to the floor: a fingertip goes 15 mm under the front edge, with the thumb on top. The front stops end 1 mm below the lid, so a pad worn down to 2 mm can't slide over them.
+  // why: press the large pad's back edge down and its front edge swings up to grab. It lies on a pivot bar just behind its middle and on two small steps at the front, so it is steady until pressed.
+  // Behind the bar the pad's edge can go down about 10 mm, onto two low stops. They keep it from sliding under or flipping, so it falls back when let go. The front stops end 1 mm below the lid, so a pad worn down to 2 mm can't slide over them.
   let seat_l = top_z - 10
   let lip_z = ceiling - 1
-  sketch slope_plan on yz(-88.5) { outline = round(polygon([[-2.7, 0.4], [79, 0.4], [79, seat_l], [1.6, seat_l], [1.6, lip_z], [-2.7, lip_z]]), 0.5) }
+  param note_pivot: length = 46 in 44..52 "Pivot under the large notes, from their front edge"
+  sketch slope_plan on yz(-88.5) { outline = round(polygon([[-2.7, 0.4], [7, 0.4], [7, seat_l], [1.6, seat_l], [1.6, lip_z], [-2.7, lip_z]]), 0.5) }
   slope_l = extrude(slope_plan, 5)
-  sketch slope_r_plan on yz(-31.5) { outline = round(polygon([[-2.7, 0.4], [79, 0.4], [79, seat_l], [1.6, seat_l], [1.6, lip_z], [-2.7, lip_z]]), 0.5) }
+  sketch slope_r_plan on yz(-31.5) { outline = round(polygon([[-2.7, 0.4], [7, 0.4], [7, seat_l], [1.6, seat_l], [1.6, lip_z], [-2.7, lip_z]]), 0.5) }
   slope_r = extrude(slope_r_plan, 5)
+  sketch pivot_plan on yz(-97) { outline = rect(2.4, seat_l - 1.6, center: [2.2 + note_pivot, (seat_l + 0.4) / 2]) + circle(d: 2.4, center: [2.2 + note_pivot, seat_l - 1.2]) }
+  pivot = extrude(pivot_plan, 79.5)
+  param note_drop: length = 8.6 in 6..12 "How far below the pad its rear stops are"
+  sketch rear_plan on xy(1.5) { outline = rect(5, 7, center: [-86, 75.5]) + rect(5, 7, center: [-29, 75.5]) }
+  rear_stops = extrude(rear_plan, seat_l - note_drop - 1.5)
   sketch side_l_plan on yz(-101) { outline = round(polygon([[13.4, 0.4], [79, 0.4], [79, 12], [45, lip_z], [13.4, lip_z]]), 1) }
   side_l = extrude(side_l_plan, 4.5)
 
@@ -106,12 +112,25 @@ part "Checking tray" {
   }
   ink_rib_front = extrude(ink_rib_front_plan, 3)
 
-  // why: the name stamp lies front to back on two ribs. The back one is well in from the end, so pressing the stamp's back end down tips the front end up to grab.
-  // There is also 13 mm of room on its right.
-  sketch name_plan on xy(1.5) { outline = rect(23.5, 84.2, center: [78, -30], corner: 1) - rect(20.3, 81, center: [78, -30]) - rect(30, 44, center: [78, -30]) + rect(2.3, 20, center: [66.75, 2]) + rect(2.3, 20, center: [66.75, -62]) }
-  name_fence = extrude(name_plan, seat_n + 11.5 - 1.5)
-  sketch name_rib_plan on xy(1.5) { outline = rect(21.3, 2.4, center: [78, -58]) + rect(21.3, 2.4, center: [78, -14]) }
-  name_ribs = extrude(name_rib_plan, seat_n - 1.5)
+  // why: the name stamp is a Shachihata Name 9. Its straight body lies to the front and its thicker cap to the back. Two shallow V cradles, both clear of the cap, centre the body.
+  // Nothing closes round the cap. The back cradle is past the stamp's middle, with empty space under the cap: press the cap down and the body's end swings up, so it is lifted by its body and not by its cap.
+  // Both cradles miss the cap the other way round too, so the lid still closes.
+  // Length and cap are from the maker's catalogue. A longer stamp would sit on the stop behind the cap: change stamp_len. rough: the body is read from a picture.
+  param stamp_len: length = 68.3 in 66..80 "Stamp length"
+  param stamp_cap: length = 18.8 in 17..19.5 "Stamp cap thickness"
+  param stamp_d: length = 16.8 in 15..18 "Stamp body thickness"
+  let vee_z = top_z - stamp_cap / 2 - stamp_d * 0.57735
+  sketch vee_f_plan on xz(43.5) {
+    outline = rect(21.2, 21 - 0.4, center: [78, 10.7]) - polygon([[78, vee_z], [87.2, vee_z + 9.2 * 0.5774], [87.2, 30], [68.8, 30], [68.8, vee_z + 9.2 * 0.5774]])
+  }
+  vee_f = extrude(vee_f_plan, 3)
+  sketch vee_b_plan on xz(18.5) {
+    outline = rect(21.2, 21 - 0.4, center: [78, 10.7]) - polygon([[78, vee_z], [87.2, vee_z + 9.2 * 0.5774], [87.2, 30], [68.8, 30], [68.8, vee_z + 9.2 * 0.5774]])
+  }
+  vee_b = extrude(vee_b_plan, 3)
+  // A stop behind the cap, low enough for the cap to swing down past it.
+  sketch cap_stop_plan on xy(1.5) { outline = rect(16, 2, center: [78, stamp_len - 64.4]) }
+  cap_stop = extrude(cap_stop_plan, 15)
 
   // why: only the Platinum Soft Pen, clear barrel, goes here. Its cap end, with the clip, lies low on the left, and the plain end is raised on the right, to pinch.
   // Thickness and length are from a shop page. rough: the clip, about 45 mm long and 4 to 5 mm high, and the cap, about 60 mm long, are read from a photo.
@@ -137,14 +156,21 @@ part "Checking tray" {
   sketch cradle_r_plan on yz(-4) { cradle = rect(rb + 12.5, zb + 1, center: [pen_y + (rb - 9.5) / 2, (zb + 4) / 2]) - circle(r: rb, center: [pen_y, zb + pen_fit]) - rect(2 * rb, 10, center: [pen_y, zb + pen_fit + 5]) }
   cradle_r = extrude(cradle_r_plan, 2.4)
 
-  // why: spare nibs go in the dead corner past the pen's end. Its left wall is the pen's end stop. The lid closes 0.5 mm above, less than a nib's thickness, so none can get out.
-  // The floor is scooped, so a fingertip slides a nib up the side. rough: no size was found for the nibs. The pocket takes two or three up to about 24 mm long and 6 mm across.
-  param nib_gap: length = 0.5 in 0.3..1 "Gap between the nib pocket and the lid"
+  // why: one spare nib, with its stem, lies along the front past the pen's end, its tip to the left. The pen's end stop is the trough's left wall.
+  // The lid closes 0.5 mm above the trough's walls, less than the thin stem, so the nib can't get out. Beside the nib's thick collar the trough opens into a slope: roll the collar up it with a fingertip.
+  // rough: the nib is about 58 mm long, 6 to 7 mm across at the collar and 2.5 mm at the stem, scaled from a photo of its packet. The trough is 60 mm long and 9 mm wide.
+  param nib_gap: length = 0.5 in 0.3..1 "Gap between the nib trough and the lid"
   let nib_z = ceiling - nib_gap
-  sketch nib_plan on xy(1.5) { outline = rect(67 - pen_right, 26.4, center: [(67 + pen_right) / 2, -65.2]) }
+  let nib_x = pen_right + 1.8
+  sketch nib_plan on xy(1.5) { outline = rect(101 - pen_right, 11.4, center: [(101 + pen_right) / 2, -73.1]) + rect(67 - pen_right, 23, center: [(67 + pen_right) / 2, -67.3]) }
   nib_block = extrude(nib_plan, nib_z - 1.5)
-  sketch nib_scoop_plan on yz((pen_right + 67) / 2) { scoop = circle(d: 19, center: [-64.3, nib_z + 0.8]) }
-  nib_scoop = cut(nib_scoop_plan, depth: 63.4 - pen_right, both: true)
+  sketch nib_trough_plan on yz((nib_x + 100.4) / 2) { trough = (circle(d: 9, center: [-73.4, 24.1]) & rect(9, 4.6, center: [-73.4, 21.8])) + rect(9, nib_z - 24, center: [-73.4, (nib_z + 24) / 2]) }
+  nib_trough = cut(nib_trough_plan, depth: 100.4 - nib_x, both: true)
+  // The trough's far end keeps the tray's rounded corner whole.
+  sketch corner_plan on xy(1.5) { outline = (rect(tray.w - 0.6, tray.d - 0.6, corner: tray.r - 0.3) - rect(tray.w - 2 * tray.wall, tray.d - 2 * tray.wall, corner: tray.r - tray.wall)) & rect(8, 8, center: [99, -76.5]) }
+  corner = extrude(corner_plan, nib_z - 1.5)
+  sketch nib_scoop_plan on yz((nib_x + 66.4) / 2) { scoop = polygon([[-74, 19.6], [-73, 19.6], [-57, nib_z + 0.1], [-57, 32], [-74, 32]]) }
+  nib_scoop = cut(nib_scoop_plan, depth: 64.4 - nib_x, both: true)
 
   // why: walls that run into the shell must not stick out past the foot, or this tray won't sit in the one below. This trims them off and puts the flare back.
   let flare = tray.rim_c - 0.05
@@ -198,7 +224,8 @@ part "Checking tray" {
   frame thin_0 = place(origin: [8.4, -29.8, seat_s + 7.55], z: [0, -1, 0], x: [1, 0, 0])
   frame wide_1 = place(origin: [-58.5, -11.6, 14.1], z: [0, -1, 0], x: [1, 0, 0])
   frame thin_1 = place(origin: [8.4, -0.2, seat_s + 7.55], z: [0, -1, 0], x: [1, 0, 0])
-  frame name_at = place(origin: [78, -30, seat_n + 0.05], z: [0, 0, 1], x: [0, 1, 0])
+  frame name_at = place(origin: [78, stamp_len / 2 - 66.7, top_z - stamp_cap / 2 + 0.05], z: [0, 0, 1], x: [0, 1, 0])
+  frame nib_at = place(origin: [nib_x + 1, -73.4, 19.7], z: [0, 0, 1], x: [1, 0, 0])
   frame ink_0 = place(origin: [41.3, -20.25, 9.65 + ink_up], z: [0, 0, 1], x: [0, 1, 0])
   frame ink_1 = place(origin: [51.3, -20.25, 9.65 + ink_up], z: [0, 0, 1], x: [0, 1, 0])
   frame ink_2 = place(origin: [61.3, -20.25, 9.65 + ink_up], z: [0, 0, 1], x: [0, 1, 0])
