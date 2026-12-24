@@ -15,7 +15,7 @@ part "Lid" {
   }
   band = extrude(band_plan, tray.nest + 0.1)
   // why: the front half of the underside is flat and flush with the band, the same height as the bottom of a tray stacked here. So one ceiling holds the checking tray's contents down, whatever sits on it.
-  // The back half needs none: the large notes are stiff, so holding their front edge is enough, and the open bay gets the room. That saves filament.
+  // The back half needs none: the notes there are stiff and stand in slots, so holding their front edges is enough. That saves filament.
   let in_d = tray.d - 2 * foot_in - 2 * tray.wall + 0.2
   sketch fill_plan on xy { outline = rect(tray.w - 2 * foot_in - 2 * tray.wall + 0.2, in_d / 2 + 9, center: [0, 4.5 - in_d / 4]) }
   fill = extrude(fill_plan, tray.nest + 0.1)
@@ -27,7 +27,7 @@ part "Lid" {
   param tab_gap: length = 0.4 in 0.2..0.8 "Gap round each tab"
   sketch tab_r_plan on yz(tray.w / 2 - foot_in - tray.wall) { tab = circle(d: tray.notch_d - 2 * tab_gap, center: [-15, tray.nest]) & rect(30, 15, center: [-15, tray.nest - 7.4]) }
   tab_r = extrude(tab_r_plan, foot_in + tray.wall - 0.7)
-  sketch tab_b_plan on xz(-(tray.d / 2 - 0.7)) { tab = circle(d: tray.notch_d - 2 * tab_gap, center: [8, tray.nest]) & rect(30, 15, center: [8, tray.nest - 7.4]) }
+  sketch tab_b_plan on xz(-(tray.d / 2 - 0.7)) { tab = circle(d: tray.notch_d - 2 * tab_gap, center: [72, tray.nest]) & rect(30, 15, center: [72, tray.nest - 7.4]) }
   tab_b = extrude(tab_b_plan, foot_in + tray.wall - 0.7)
 
   // why: when stored, the lid lies face down against the drawer's walls, with no room to pinch a tab from outside. A catch in each tab's inner face lets a fingertip hook it and lift.
@@ -36,13 +36,13 @@ part "Lid" {
   param catch_d: length = 1.6 in 1..2 "Depth of the finger catch in each tab"
   sketch catch_r_plan on yz(tab_in_x - 1) { catch = rect(12, 4, center: [-15, -2.5]) }
   catch_r = cut(catch_r_plan, depth: 2 * (1 + catch_d), both: true)
-  sketch catch_b_plan on xz(-(tab_in_y - 1)) { catch = rect(12, 4, center: [8, -2.5]) }
+  sketch catch_b_plan on xz(-(tab_in_y - 1)) { catch = rect(12, 4, center: [72, -2.5]) }
   catch_b = cut(catch_b_plan, depth: 2 * (1 + catch_d), both: true)
   // why: the tip of each tab is bevelled on its inner side, so the checking tray slides over it when it is set down a little off.
   let tip_z = tray.nest - tray.notch_d / 2 + tab_gap
   sketch tip_r_plan on xz(15) { bevel = polygon([[tab_in_x - 0.5, tip_z - 0.5], [tab_in_x + 2, tip_z - 0.5], [tab_in_x - 0.5, tip_z + 2]]) }
   tip_r = cut(tip_r_plan, depth: 24, both: true)
-  sketch tip_b_plan on yz(8) { bevel = polygon([[tab_in_y - 0.5, tip_z - 0.5], [tab_in_y + 2, tip_z - 0.5], [tab_in_y - 0.5, tip_z + 2]]) }
+  sketch tip_b_plan on yz(72) { bevel = polygon([[tab_in_y - 0.5, tip_z - 0.5], [tab_in_y + 2, tip_z - 0.5], [tab_in_y - 0.5, tip_z + 2]]) }
   tip_b = cut(tip_b_plan, depth: 24, both: true)
 
   // why: the printed face stays flat, with no grooves to bridge over the bed. Notches in the front and back edges, in line with the trays' grooves, keep the belts from sliding off.
