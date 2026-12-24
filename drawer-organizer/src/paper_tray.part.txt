@@ -13,6 +13,10 @@ part "Larger supplies tray" {
   shell = import("tray.part")
   use tray = part("tray.part")
 
+  // The shell's edges that a finger can touch are rounded here, so the shared shell stays as it is.
+  // The step above the floor, all the way round.
+  soft_step = fillet(edges(near: [98.2, 0, 4.2]), 2)
+
   // The extra height is a rim on the shared shell, with the belt grooves carried on up. It stacks like the others.
   sketch rim_plan on xy(tray.h - tray.rim_c - 0.1) {
     belts = rect(20, 1.2, center: [-60, tray.d / 2]) + rect(20, 1.2, center: [60, tray.d / 2]) + rect(20, 1.2, center: [-60, -tray.d / 2]) + rect(20, 1.2, center: [60, -tray.d / 2])
@@ -23,38 +27,55 @@ part "Larger supplies tray" {
   sketch bevel_low on xy(tall - tray.rim_c) { outline = rect(tray.w - 2 * tray.wall, tray.d - 2 * tray.wall, corner: tray.r - tray.wall) }
   sketch bevel_high on xy(tall) { outline = rect(tray.w - 2 * tray.wall + 2 * tray.rim_c, tray.d - 2 * tray.wall + 2 * tray.rim_c, corner: tray.r - tray.wall + tray.rim_c) }
   rim_bevel = cut(loft: [bevel_low, bevel_high])
+  soft_bevel = fillet(edges(near: [100.5, 30, tall - tray.rim_c]), 1)
 
   // why: the black and the red ink pad, 75 x 55 x 17 mm each, lie flat in one stack, about 34 mm high. They are used rarely.
   // Rounded corner guides reach the middle of the top pad, so neither pad slides off when the drawer moves. The front and back stay open for fingers.
   // rough: the second pad is taken to be the same size as the measured one. The small and large wooden stamps are read from photos.
+  // The guides are 4 mm thick and round on top. Their extra thickness is on the side away from the pads.
   sketch guide_plan on xy(1.5) {
-    ring = rect(80.8, 60.8, center: [-58.4, 35.2], corner: 2) - rect(76.4, 56.4, center: [-58.4, 35.2]) - rect(54, 70, center: [-58.4, 35.2]) - rect(90, 34, center: [-58.4, 35.2])
-    outline = ring + repeat(rect(3.4, 13.4, center: [-99.3, 0]) + rect(3.8, 13.4, center: [-18.3, 0]), at: [[0, 11.5], [0, 58.9]])
+    left_front = rect(16.1, 4, center: [-93.45, 5], corner: [0, 1.8, 1.8, 0]) + rect(4.9, 15.2, center: [-99.05, 10.6], corner: [0, 0, 1.8, 0])
+    left_back = rect(16.1, 4, center: [-93.45, 65.4], corner: [0, 1.8, 1.8, 0]) + rect(4.9, 15.2, center: [-99.05, 59.8], corner: [0, 1.8, 0, 0])
+    right_front = rect(15, 4, center: [-23.9, 5], corner: [1.8, 1.8, 0, 1.8]) + rect(3.8, 15.2, center: [-18.3, 10.6], corner: [0, 1.8, 1.8, 1.8])
+    right_back = rect(15, 4, center: [-23.9, 65.4], corner: [1.8, 0, 1.8, 1.8]) + rect(3.8, 15.2, center: [-18.3, 59.8], corner: [1.8, 1.8, 1.8, 0])
+    outline = left_front + left_back + right_front + right_back
   }
   guides = extrude(guide_plan, 25.5)
+  soft_guides = fillet(edges(guides.end, guides.sides), 1.8)
   // why: the stamps may be swapped for other sizes, so there is one open L-shaped area and no bay per stamp. It is all of the tray but the ink pads.
-  // A low rail splits it into a front row, about 196 x 69.7 mm, and a back row, about 114 x 69.7 mm. Grooves every 7.5 mm in both rows take the same loose dividers, or none.
+  // A low rail splits it into a front row, about 196 x 69.7 mm, and a back row, about 114 x 69.7 mm. Gaps every 7.5 mm in both rows take the same loose dividers, or none.
   // Walls reach about a third of a 50 mm stamp's height, so fingers reach the stamp above them. In front of the ink pads the rail is lower still, for the hand that lifts the pads.
+  // why: the gaps lie between broad pegs, 4.7 mm wide with round tops and corners, because fingers come down on them. The webs that join the pegs end 2 mm lower, out of a finger's reach.
+  param peg_r: length = 1.5 in 1..2 "Roundness of the pegs' upright edges"
+  let web_z = stamp_wall - 1.9
   sketch stamp_plan on xy(1.5) {
-    corners = rect(203, 158, center: [0, 0], corner: 5)
-    front_strip = rect(203, 5, center: [0, -75.5])
-    back_strip = rect(119.4, 5, center: [41.3, 75.5])
-    rail = rect(121.9, 6.6, center: [40.55, 0])
-    left_wall = rect(2, 77, center: [-17.4, 39.5])
-    front_grooves = repeat(rect(2.8, 2.8, center: [0, -74.2]), at: [[-84.9, 0], [-77.4, 0], [-69.9, 0], [-62.4, 0], [-54.9, 0], [-47.4, 0], [-39.9, 0], [-32.4, 0], [-24.9, 0], [-17.4, 0], [-9.9, 0], [-2.4, 0], [5.1, 0], [12.6, 0], [20.1, 0], [27.6, 0], [35.1, 0], [42.6, 0], [50.1, 0], [57.6, 0], [65.1, 0], [72.6, 0], [80.1, 0], [87.6, 0], [95.1, 0]])
-    rail_front_grooves = repeat(rect(2.8, 2.7, center: [0, -2.15]), at: [[-17.4, 0], [-9.9, 0], [-2.4, 0], [5.1, 0], [12.6, 0], [20.1, 0], [27.6, 0], [35.1, 0], [42.6, 0], [50.1, 0], [57.6, 0], [65.1, 0], [72.6, 0], [80.1, 0], [87.6, 0], [95.1, 0]])
-    rail_back_grooves = repeat(rect(2.8, 2.7, center: [0, 2.15]), at: [[-9.9, 0], [-2.4, 0], [5.1, 0], [12.6, 0], [20.1, 0], [27.6, 0], [35.1, 0], [42.6, 0], [50.1, 0], [57.6, 0], [65.1, 0], [72.6, 0], [80.1, 0], [87.6, 0], [95.1, 0]])
-    back_grooves = repeat(rect(2.8, 2.8, center: [0, 74.2]), at: [[-9.9, 0], [-2.4, 0], [5.1, 0], [12.6, 0], [20.1, 0], [27.6, 0], [35.1, 0], [42.6, 0], [50.1, 0], [57.6, 0], [65.1, 0], [72.6, 0], [80.1, 0], [87.6, 0], [95.1, 0]])
-    outline = (front_strip + back_strip + rail + left_wall) & corners - front_grooves - rail_front_grooves - rail_back_grooves - back_grooves
+    corners = rect(203, 157, center: [0, 0], corner: 5)
+    front_pegs = repeat(rect(4.7, 5.5, center: [0, -75.75], corner: [0, 0, peg_r, peg_r]), at: row(from: [-81.15, 0], to: [91.35, 0], count: 24))
+    back_pegs = repeat(rect(4.7, 5.5, center: [0, 75.75], corner: [peg_r, peg_r, 0, 0]), at: row(from: [-6.15, 0], to: [91.35, 0], count: 14))
+    rail_pegs = repeat(rect(4.7, 6.6, corner: peg_r), at: row(from: [-21.15, 0], to: [91.35, 0], count: 16))
+    ends = rect(15.2, 5.5, center: [-93.9, -75.75], corner: [0, 0, peg_r, 0]) + rect(5, 5.5, center: [99, -75.75], corner: [0, 0, 0, peg_r]) + rect(5, 5.5, center: [99, 75.75], corner: [peg_r, 0, 0, 0]) + rect(5, 6.6, center: [99, 0], corner: [peg_r, 0, 0, peg_r])
+    // The wall beside the ink pads is as thick as their guides.
+    left_wall = rect(3.8, 79.3, center: [-18.3, 38.85]) + rect(6, 4.1, center: [-14.3, 1.25], corner: [0, 0, peg_r, 0]) + rect(6, 5.5, center: [-14.3, 75.75], corner: [0, peg_r, 0, 0])
+    outline = (front_pegs + back_pegs + rail_pegs + ends + left_wall) & corners
   }
   stamp_area = extrude(stamp_plan, stamp_wall + 0.1)
+  soft_pegs = fillet(edges(stamp_area.end, stamp_area.sides), 1.8)
+  sketch web_plan on xy(1.5) {
+    outline = rect(200, 2.9, center: [0, -77.05]) + rect(117, 2.9, center: [41.5, 77.05])
+  }
+  webs = extrude(web_plan, web_z)
+  soft_webs = fillet(edges(webs.end, webs.sides), 1.5)
+  sketch rail_web_plan on xy(1.5) { outline = rect(120, 1.6, center: [40, 0]) }
+  rail_web = extrude(rail_web_plan, web_z)
+  soft_rail_web = fillet(edges(rail_web.end, rail_web.sides), 0.75)
   sketch low_rail_plan on xy(1.5) {
-    corners = rect(203, 158, center: [0, 0], corner: 5)
-    rail = rect(84, 4.3, center: [-61.4, -1.15])
-    grooves = repeat(rect(2.8, 2.7, center: [0, -2.15]), at: [[-84.9, 0], [-77.4, 0], [-69.9, 0], [-62.4, 0], [-54.9, 0], [-47.4, 0], [-39.9, 0], [-32.4, 0], [-24.9, 0]])
-    outline = rail & corners - grooves
+    outline = repeat(rect(4.7, 4.3, center: [0, -1.15], corner: peg_r), at: row(from: [-81.15, 0], to: [-28.65, 0], count: 8)) + rect(15.2, 4.3, center: [-93.9, -1.15], corner: [0, peg_r, peg_r, 0])
   }
   low_rail = extrude(low_rail_plan, 8.6)
+  soft_low_rail = fillet(edges(low_rail.end, low_rail.sides), 1.8)
+  sketch low_web_plan on xy(1.5) { outline = rect(74, 1.6, center: [-58, 0]) }
+  low_web = extrude(low_web_plan, 6.6)
+  soft_low_web = fillet(edges(low_web.end, low_web.sides), 0.75)
 
   // why: walls that run into the shell must not stick out past the foot, or this tray won't sit in the one below. This trims them off and puts the flare back.
   let flare = tray.rim_c - 0.05
@@ -67,14 +88,20 @@ part "Larger supplies tray" {
   sketch flare_high on xy(tray.nest) { outline = rect(foot_w + 2 * flare, foot_d + 2 * flare, corner: foot_r + flare) - rect(foot_w - 1, foot_d - 1, corner: foot_r - 0.5) }
   flare_ring = loft([flare_low, flare_high])
 
-  // why: A notch in this tray's inner wall lets a thumb past it, to pinch the NEIGHBOUR's intact wall there.
+  // why: a notch in this tray's inner wall lets a thumb past it, to pinch the NEIGHBOUR's intact wall there.
   // The neighbours are 36 mm high, so these notches run down to their rims.
   let low_rim = 36
   // Each inner wall has one notch, offset from the neighbour's, so each tray is freed at two spots.
-  sketch right_notch_plan on yz((tray.w / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [-20, low_rim]) + rect(tray.notch_d, tall - low_rim + 2, center: [-20, (tall + low_rim) / 2 + 1]) }
+  sketch right_notch_plan on yz((tray.w / 2 - tray.wall / 2)) { notch = round(circle(d: tray.notch_d, center: [-20, low_rim]) + rect(tray.notch_d, tall - low_rim + 2, center: [-20, (tall + low_rim) / 2 + 1]) + rect(60, 20, center: [-20, tall + 10]), 3) }
   right_notch = cut(right_notch_plan, depth: 5, both: true)
-  sketch front_notch_plan on xz((tray.d / 2 - tray.wall / 2)) { notch = circle(d: tray.notch_d, center: [45, low_rim]) + rect(tray.notch_d, tall - low_rim + 2, center: [45, (tall + low_rim) / 2 + 1]) }
+  sketch front_notch_plan on xz((tray.d / 2 - tray.wall / 2)) { notch = round(circle(d: tray.notch_d, center: [45, low_rim]) + rect(tray.notch_d, tall - low_rim + 2, center: [45, (tall + low_rim) / 2 + 1]) + rect(60, 20, center: [45, tall + 10]), 3) }
   front_notch = cut(front_notch_plan, depth: 5, both: true)
+
+  // The rim's outer edge and the outer edges of both notches run on as one. The tray above rests further in, so it loses no contact.
+  soft_rim = fillet(edges(near: [102.5, 30, tall]) + edges(near: [-102.5, 0, tall]) + edges(near: [0, -80, tall]) + edges(near: [0, 80, tall]), 0.5)
+  soft_groove = fillet(edges(near: [-60, -79.4, tall]) + edges(near: [64, -79.4, tall]) + edges(near: [60, 79.4, tall]), 0.25)
+  soft_right_notch = fillet(edges(near: [100.5, -20, 25]) + edges(near: [100.5, -9, 45]) + edges(near: [100.5, -31, 45]), 0.8, run_on: false)
+  soft_front_notch = fillet(edges(near: [45, -78, 25]) + edges(near: [34, -78, 45]) + edges(near: [56, -78, 45]), 0.8, run_on: false)
 
   // Where the example contents lie.
   frame pad_black_at = place(origin: [-58.4, 35.2, 1.6], z: [0, 0, 1], x: [1, 0, 0])

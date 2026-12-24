@@ -10,10 +10,18 @@ part "Stamp divider" {
   param len: length = 74 in 60..120 "Length"
   param body_h: length = 18 in 12..30 "Body height"
   param tab_h: length = 30 in 25..50 "Tab height"
-  sketch plan on yz {
-    outline = rect(len, body_h, center: [0, body_h / 2], corner: 1) + rect(30, tab_h, center: [0, tab_h / 2], corner: 4)
+  // why: a 1 mm sheet is a blade under a fingertip. The body is 2 mm thick, with 0.4 mm of play on each side in its gap, and its whole edge is round.
+  // The grip is the only part that stands above the pegs. It is 4 mm thick, so its edges are rounder still. It bulges to one side only, so that the divider prints lying flat.
+  param thick: length = 2 in 1.6..2.2 "Body thickness"
+  param grip_t: length = 4 in 3..5 "Grip thickness"
+  sketch plan on yz(-thick / 2) {
+    outline = rect(len, body_h, center: [0, body_h / 2], corner: 2) + rect(30, tab_h, center: [0, tab_h / 2], corner: 5)
   }
-  body = extrude(plan, 1, both: true)
+  body = extrude(plan, thick)
+  soft_body = fillet(edges(body.start, body.sides, convex) + edges(body.end, body.sides, convex), 0.95)
+  sketch grip_plan on yz(0) { outline = rect(30, tab_h - body_h - 2, center: [0, (tab_h + body_h + 2) / 2], corner: [4.5, 4.5, 5, 5]) }
+  grip = extrude(grip_plan, grip_t - thick / 2)
+  soft_grip = fillet(edges(grip.end, grip.sides), 1.9)
 
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame print_bed = place(body.start, at: [0, 0])
